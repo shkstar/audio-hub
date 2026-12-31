@@ -55,13 +55,20 @@ def role(n, act):
 
 
 def host():
-    room = h.Room(True)
+    reverse = "--reverse" in sys.argv
+    room = h.Inbound(True, True) if reverse else h.Room(True)
     n = h.Node("Ubuntu")
     try:
-        n.connect(h.local(True))
+        if reverse:
+            print("ready", flush=True)
+            room.sock.settimeout(16)
+            n.connect(room.sock.accept()[0])
+        else:
+            n.connect(h.local(True))
         until(lambda: n.epoch)
         role(n, "hub")
-        print("ready", flush=True)
+        if not reverse:
+            print("ready", flush=True)
         until(lambda: n.output == "Windows", 16)
         role(n, "source")
         send(n)
@@ -79,11 +86,20 @@ def client():
     cmd[-1] = (
         cmd[-1].replace("hub_room.py", "test_pair.py").replace("--probe", "--host")
     )
+    reverse = "--reverse" in sys.argv
+    room = None
+    if reverse:
+        cmd[-1] += " --reverse"
     proc = sp.Popen(cmd, stdout=sp.PIPE, stdin=sp.PIPE)
     n = h.Node("Windows")
     try:
         assert proc.stdout.readline().strip() == b"ready"
-        n.connect(h.remote(True))
+        if reverse:
+            room = h.Room(True, listen=False)
+            n.connect(room.desktop())
+            h.spawn(room.invite, h.targets()[0], True)
+        else:
+            n.connect(h.remote(True))
         until(lambda: n.hub == "Ubuntu", 12)
         role(n, "output")
         until(lambda: "Ubuntu" in n.sources)
@@ -97,6 +113,8 @@ def client():
         print(proc.stdout.read().decode())
     finally:
         n.disconnect()
+        if room:
+            room.close()
         proc.kill()
 
 

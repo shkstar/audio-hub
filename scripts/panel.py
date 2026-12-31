@@ -7,7 +7,8 @@ import tkinter as tk
 from pathlib import Path
 from tkinter import messagebox, ttk
 
-import client
+if os.name == "nt":
+    import client
 import presentation as ui
 from hub_ui import Controller, exchange, open_control
 
@@ -89,7 +90,11 @@ def build(root, controller, dark_preference=ui.windows_dark, hub=None):
         return round(scale * n)
 
     def font(n, bold=False):
-        return ("Segoe UI", -px(n), "bold" if bold else "normal")
+        return (
+            "Helvetica Neue" if sys.platform == "darwin" else "Segoe UI",
+            -px(n),
+            "bold" if bold else "normal",
+        )
 
     images = {}
 
@@ -232,6 +237,16 @@ def build(root, controller, dark_preference=ui.windows_dark, hub=None):
 
     expand = flat(footer, details, font=font(14, True), fg=ui.BLUE)
     expand.pack(side="left")
+    if not hub and (rootdir / "studio.py").is_file():
+        import subprocess
+
+        flat(
+            footer,
+            lambda: subprocess.Popen([sys.executable, str(rootdir / "studio.py")]),
+            text="Open Hub",
+            font=font(13, True),
+            fg=ui.BLUE,
+        ).pack(side="left", padx=px(14))
     quitbtn = flat(
         footer,
         model.disconnect,
@@ -308,6 +323,8 @@ def build(root, controller, dark_preference=ui.windows_dark, hub=None):
             pass
 
         def caption():
+            if os.name != "nt":
+                return
             try:
                 hwnd = ctypes.windll.user32.GetParent(root.winfo_id())
                 flag = ctypes.c_int(int(dark))

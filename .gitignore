@@ -54,3 +54,6 @@
 !/tests/preview_studio.py
 !/docs/NATIVE.md
 !/tests/test_native_controls.py
+!/Audio Hub Mac.command
+!/scripts/mac_audio.py
+!/tests/test_roles.py

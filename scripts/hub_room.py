@@ -1,4 +1,4 @@
-"""Desktop room. The Ubuntu window owns a private socket, never a LAN listener."""
+"""Desktop room. Desktop role is independent of SSH direction."""
 
 import base64
 import collections
@@ -26,21 +26,61 @@ def spawn(fn, *args):
     return t
 
 
-def path(test):
-    return str(
-        Path(os.environ["XDG_RUNTIME_DIR"])
-        / ("audiohub-lab.sock" if test else "audiohub-native.sock")
-    )
+def path(test, client=False):
+    if sys.platform == "darwin":
+        folder = Path.home() / "Library/Caches/AudioHub"
+        folder.mkdir(mode=0o700, parents=True, exist_ok=True)
+    else:
+        folder = Path(os.environ["XDG_RUNTIME_DIR"])
+    name = "audiohub-lab" if test else "audiohub-native"
+    return str(folder / (name + ("-client" if client else "") + ".sock"))
+
+
+class Inbound:
+    """One user-only Unix socket, reachable by an authenticated SSH helper."""
+
+    def __init__(self, test=False, client=False):
+        import fcntl
+
+        self.name = path(test, client)
+        self.guard = open(self.name + ".lock", "a")
+        try:
+            fcntl.flock(self.guard, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            Path(self.name).unlink(missing_ok=True)
+            self.sock = socket.socket(socket.AF_UNIX)
+            self.sock.bind(self.name)
+            os.chmod(self.name, 0o600)
+            self.sock.listen(5)
+            self.sock.settimeout(0.4)
+        except Exception:
+            self.guard.close()
+            raise
+
+    def close(self):
+        if not self.guard.closed:
+            self.sock.close()
+            Path(self.name).unlink(missing_ok=True)
+            self.guard.close()
+
+
+def targets():
+    path = HERE / "native.json"
+    if path.exists():
+        return json.loads(path.read_text(encoding="utf-8-sig"))["peers"]
+    legacy = HERE / "local.json"
+    if os.name == "nt" and legacy.exists():
+        return [json.loads(legacy.read_text(encoding="utf-8-sig"))]
+    return []
 
 
 def encode(msg):
     return json.dumps(msg, separators=(",", ":")).encode() + b"\n"
 
 
-def bridge(test):
+def bridge(test, client=False):
     """SSH stdin/stdout to the local user's desktop. No invitation or token."""
     with socket.socket(socket.AF_UNIX) as sock:
-        sock.connect(path(test))
+        sock.connect(path(test, client))
 
         def upstream():
             try:
@@ -58,13 +98,15 @@ def bridge(test):
             sys.stdout.buffer.flush()
 
 
-def ssh_args(test=False):
-    cfg = json.loads((HERE / "local.json").read_text(encoding="utf-8-sig"))
+def ssh_args(test=False, cfg=None, invite=False):
+    if cfg is None:
+        cfg = targets()[0]
     alias, folder = cfg["ssh"], cfg["remote"]
     if (
         not re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9_.-]*", alias)
         or not re.fullmatch(r"[a-zA-Z0-9_ ./-]+", folder)
         or ".." in folder.split("/")
+        or folder.startswith("/")
     ):
         raise ValueError("Check SSH settings")
     ssh = (
@@ -72,9 +114,15 @@ def ssh_args(test=False):
         if os.name == "nt"
         else "ssh"
     )
-    cmd = f'python3 -u "$HOME/{folder}/native/hub_room.py" ' + (
-        "--probe" if test else "--join"
+    sub = cfg.get("code", "native")
+    if sub not in ("native", "scripts"):
+        raise ValueError("Invalid runtime folder")
+    flag = (
+        ("--test-invite" if test else "--invite")
+        if invite
+        else ("--probe" if test else "--join")
     )
+    cmd = f'python3 -u "$HOME/{folder}/{sub}/hub_room.py" {flag}'
     return [
         ssh,
         "-T",
@@ -93,9 +141,9 @@ def ssh_args(test=False):
     ]
 
 
-def remote(test=False):
+def remote(test=False, cfg=None, invite=False):
     return sp.Popen(
-        ssh_args(test),
+        ssh_args(test, cfg, invite),
         stdin=sp.PIPE,
         stdout=sp.PIPE,
         stderr=sp.DEVNULL,
@@ -182,42 +230,59 @@ class Wire:
 
 
 class Room:
-    def __init__(self, test=False):
-        import fcntl
-
+    def __init__(self, test=False, listen=True):
+        self.closed = threading.Event()
+        self.wires = set()
         self.lock = threading.RLock()
         self.members = {}
         self.hub = self.output = None
         self.sources = set()
         self.epoch = 0
-        self.name = path(test)
-        self.guard = open(self.name + ".lock", "a")
-        fcntl.flock(self.guard, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        Path(self.name).unlink(missing_ok=True)
-        self.sock = socket.socket(socket.AF_UNIX)
-        self.sock.bind(self.name)
-        os.chmod(self.name, 0o600)
-        self.sock.listen(5)
-        self.sock.settimeout(0.4)
-        spawn(self.accept)
+        self.inbound = Inbound(test) if listen else None
+        if listen:
+            spawn(self.accept)
+
+    def attach(self, stream):
+        with self.lock:
+            w = Wire(stream, self.handle, self.leave)
+            if self.closed.is_set():
+                w.close()
+            else:
+                self.wires.add(w)
+                w.start()
+            return w
+
+    def desktop(self):
+        server, client = socket.socketpair()
+        self.attach(server)
+        return client
+
+    def invite(self, cfg, test=False):
+        while not self.closed.is_set():
+            try:
+                wire = self.attach(remote(test, cfg, True))
+                wire.done.wait()
+            except (OSError, ValueError, KeyError):
+                return
+            self.closed.wait(6)
 
     def accept(self):
-        while True:
+        while not self.closed.is_set():
             try:
-                sock, _ = self.sock.accept()
+                sock, _ = self.inbound.sock.accept()
             except socket.timeout:
                 continue
             except OSError:
                 return
-            Wire(sock, self.handle, self.leave).start()
+            self.attach(sock)
 
     def close(self):
-        self.sock.close()
+        self.closed.set()
+        if self.inbound:
+            self.inbound.close()
         with self.lock:
-            for w in list(self.members.values()):
+            for w in list(self.wires):
                 w.close()
-        Path(self.name).unlink(missing_ok=True)
-        self.guard.close()
 
     def announce(self):
         self.epoch += 1
@@ -233,6 +298,7 @@ class Room:
 
     def leave(self, wire):
         with self.lock:
+            self.wires.discard(wire)
             for name, w in list(self.members.items()):
                 if wire is w:
                     del self.members[name]
@@ -248,6 +314,8 @@ class Room:
 
     def handle(self, wire, cmd, *args):
         with self.lock:
+            if self.closed.is_set() or wire.done.is_set():
+                return
             name = next((k for k, v in self.members.items() if v is wire), None)
             if cmd == "hello":
                 label = args[0]
@@ -347,7 +415,7 @@ class Node:
             if self.wire is w:
                 self.wire = None
                 self.reset()
-                self.error = "Disconnected. Check the Ubuntu hub window and SSH."
+                self.error = "Disconnected. Check the server and SSH."
 
     def disconnect(self):
         with self.lock:
@@ -452,3 +520,5 @@ def local(test=False):
 if __name__ == "__main__":
     if sys.argv[1] in ("--join", "--probe"):
         bridge(sys.argv[1] == "--probe")
+    elif sys.argv[1] in ("--invite", "--test-invite"):
+        bridge(sys.argv[1] == "--test-invite", True)

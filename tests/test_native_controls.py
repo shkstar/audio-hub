@@ -23,6 +23,7 @@ class TestPanel(unittest.TestCase):
     def test_cancel_retry(self):
         d = self.d
         d.linux = False
+        d.mode = "Client"
         d.want_connection = True
         d.stamp = studio.time.monotonic()
         self.assertEqual(d.update().switch(0)[0], "Retrying")

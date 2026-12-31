@@ -2,6 +2,7 @@
 
 import json
 import math
+import sys
 import os
 import subprocess as sp
 import time
@@ -48,7 +49,15 @@ def devices():
             name = f"{label} ({count})"
         table[name] = key
 
-    if os.name == "nt":
+    if sys.platform == "darwin":
+        data = sp.check_output(
+            [sys.executable, str(HERE / "mac_audio.py"), "list"],
+            timeout=8,
+            stderr=sp.PIPE,
+        )
+        for source, label, index in json.loads(data):
+            add(inputs if source else outputs, label, (label, index))
+    elif os.name == "nt":
         for item in json.loads(
             sp.check_output(windows("list"), creationflags=FLAGS, timeout=8)
         ):
@@ -74,7 +83,16 @@ def devices():
 
 
 def launch(source, key):
-    if os.name == "nt":
+    if sys.platform == "darwin":
+        label, index = key
+        args = [
+            sys.executable,
+            str(HERE / "mac_audio.py"),
+            "share" if source else "play",
+            label,
+            str(index),
+        ]
+    elif os.name == "nt":
         args = windows("share" if source else "play") + [key]
     elif source:
         idx, serial, sink = key
@@ -155,7 +173,11 @@ class Media:
                     if not owned():
                         return
                     self.jobs[source][1] = proc
-                if not source and os.name == "nt" and proc.stdout.read(1) != b"\x01":
+                if (
+                    not source
+                    and (os.name == "nt" or sys.platform == "darwin")
+                    and proc.stdout.read(1) != b"\x01"
+                ):
                     raise ValueError()
                 if proc.poll() != None:
                     raise ValueError()

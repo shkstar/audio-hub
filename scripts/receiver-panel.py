@@ -133,6 +133,22 @@ class Panel(Gtk.ApplicationWindow):
         self.expand = self.button(self.disclose)
         self.expand.get_style_context().add_class("expand")
         footer.add(self.expand)
+        if not hub:
+            from pathlib import Path
+            import subprocess
+
+            base = Path(__file__).resolve().parent
+            studio = base.parent / "native" / "studio.py"
+            if not studio.is_file():
+                studio = base / "studio.py"
+            if studio.is_file():
+                launch = self.button(
+                    lambda _: subprocess.Popen([sys.executable, str(studio)])
+                )
+                launch.set_label("Open Hub")
+                launch.get_style_context().add_class("expand")
+                launch.set_margin_start(14)
+                footer.add(launch)
         self.quitbtn = self.button(lambda _: self.model.disconnect())
         self.quitbtn.set_label(ui.EXIT)
         footer.pack_end(self.quitbtn, False, False, 0)

@@ -3,11 +3,12 @@
 import os
 import runpy
 import sys
+import socket
 import time
 from dataclasses import dataclass
 import presentation as ui
 import hub_audio as audio
-from hub_room import Node, Room, HERE, remote, local, spawn
+from hub_room import Node, Room, HERE, remote, Inbound, targets, spawn
 
 
 @dataclass(frozen=True)
@@ -30,14 +31,32 @@ class DesktopView(ui.View):
 
 
 class Desktop:
-    rows = ("Connection", "Mix here", "Listen here", "Share audio", "Source", "Output")
-    icons = ("link", "mix", "speaker", "share", "audio", "headset")
+    rows = (
+        "Connection",
+        "Mix here",
+        "Listen here",
+        "Share audio",
+        "Source",
+        "Output",
+        "Room role",
+    )
+    icons = ("link", "mix", "speaker", "share", "audio", "headset", "link")
     busy = False
 
     def __init__(self):
         self.c = self
         self.linux = sys.platform.startswith("linux")
-        self.name = "Ubuntu" if self.linux else "Windows"
+        self.mac = sys.platform == "darwin"
+        self.name = "Ubuntu" if self.linux else "Mac" if self.mac else "Windows"
+        self.settings = HERE / ".native-role"
+        self.mode = "Server" if self.linux else "Client"
+        try:
+            saved = self.settings.read_text().strip()
+            if saved in ("Server", "Client"):
+                self.mode = saved
+        except OSError:
+            pass
+        self.waiting = False
         self.role = self.name + "  ·  Hub preview"
         self.n = Node(self.name)
         self.media = audio.Media(self.n)
@@ -71,7 +90,11 @@ class Desktop:
                         )
                 self.catalog = fresh
         except Exception:
-            self.media.error = "Could not refresh local audio devices."
+            self.media.error = (
+                "Mac audio needs sounddevice. Room controls remain available."
+                if self.mac
+                else "Could not refresh local audio devices."
+            )
         finally:
             self.scanning = False
 
@@ -82,16 +105,42 @@ class Desktop:
         self.connecting = True
         self.stamp = time.monotonic()
 
+        mode = self.mode
+
         def attach():
             room = None
             try:
-                if self.linux:
-                    room = Room()
-                stream = local() if self.linux else remote()
+                peers = targets()
+                if mode == "Server":
+                    room = Room(listen=os.name != "nt")
+                    stream = room.desktop()
+                    for peer in peers:
+                        spawn(room.invite, peer)
+                elif peers:
+                    stream = remote(cfg=peers[0])
+                elif os.name != "nt":
+                    inbound = Inbound(client=True)
+                    try:
+                        self.waiting = True
+                        while attempt == self.attempt:
+                            try:
+                                stream, _ = inbound.sock.accept()
+                                break
+                            except socket.timeout:
+                                continue
+                        else:
+                            return
+                    finally:
+                        if attempt == self.attempt:
+                            self.waiting = False
+                        inbound.close()
+                else:
+                    raise ValueError("Missing SSH settings")
                 with self.n.lock:
                     if attempt != self.attempt:
                         if room:
                             room.close()
+                        if isinstance(stream, socket.socket):
                             stream.close()
                         else:
                             stream.kill()
@@ -112,6 +161,7 @@ class Desktop:
     def leave(self):
         self.attempt += 1
         self.connecting = False
+        self.waiting = False
         for src in (True, False):
             self.media.stop(src)
         self.n.disconnect()
@@ -133,15 +183,15 @@ class Desktop:
             self.scanning = True
             spawn(self.scan)
         with n.lock:
-            if self.connecting and (n.epoch or n.error or now - self.stamp > 15):
+            if self.connecting and (
+                n.epoch or n.error or (not self.waiting and now - self.stamp > 15)
+            ):
                 self.connecting = False
                 if not n.epoch:
                     self.leave()
-                    n.error = (
-                        "Open the Ubuntu preview first, then switch Connection on."
-                    )
+                    n.error = "Choose one server and check the SSH connection."
             if (
-                not self.linux
+                self.mode == "Client"
                 and self.want_connection
                 and not n.epoch
                 and not self.connecting
@@ -149,7 +199,7 @@ class Desktop:
                 if now - self.stamp >= 10:
                     self.join()
                 else:
-                    n.error = "Waiting for Ubuntu. Retrying automatically. Turn Connection off to stop."
+                    n.error = "Waiting for server. Retrying automatically. Turn Connection off to stop."
             self.media.check()
             live = bool(n.epoch)
             mix = n.hub == self.name
@@ -162,6 +212,13 @@ class Desktop:
             self.selectors = tuple(
                 (tuple(menu), names[i], (i == 0) not in self.media.jobs)
                 for i, menu in enumerate(self.catalog)
+            )
+            self.selectors += (
+                (
+                    ("Server", "Client"),
+                    self.mode,
+                    not self.media.jobs and not n.sources and not n.output,
+                ),
             )
             actions = (
                 True,
@@ -180,12 +237,19 @@ class Desktop:
                 if self.selected[0] == "test"
                 else "Local application"
                 if self.linux
+                else "Mac virtual cable"
+                if self.mac
                 else "Windows cable",
                 "Local playback device",
+                "Hosts this session" if self.mode == "Server" else "Joins a server",
             )
             notice = self.media.error or n.error
             if not notice:
-                if self.media.pending:
+                if self.waiting or (live and len(n.members) == 1):
+                    notice = "Set the other desktop to " + (
+                        "Client." if self.mode == "Server" else "Server."
+                    )
+                elif self.media.pending:
                     notice = "Opening audio device…"
                 elif share:
                     notice = "Sharing audio. Moving the hub or listener stops sharing."
@@ -201,7 +265,7 @@ class Desktop:
                         if self.selected[0] == "test"
                         else "Share audio sends the selected source to the hub and listener."
                     )
-            detail = f"Hub   /   {n.hub or '—'}      Output   /   {n.output or '—'}\nSources   /   {', '.join(n.sources) or '—'}\n48 kHz stereo   ·   20 ms blocks\nSent {n.tx}   ·   Mixed {n.mixed}   ·   Received {n.rx}   ·   Trimmed {n.trim}\nPlayout gaps {n.starved}   ·   Startup buffer {n.prefill * 20} ms\nMicrophone remains in the original panel."
+            detail = f"Hub   /   {n.hub or '—'}      Output   /   {n.output or '—'}\nSources   /   {', '.join(n.sources) or '—'}\n48 kHz stereo   ·   20 ms blocks\nSent {n.tx}   ·   Mixed {n.mixed}   ·   Received {n.rx}   ·   Trimmed {n.trim}\nPlayout gaps {n.starved}   ·   Startup buffer {n.prefill * 20} ms\nRoom role   /   {self.mode}   ·   No mic capture"
             status = (
                 ("Connected" if len(n.members) > 1 else "Waiting")
                 if live
@@ -218,7 +282,7 @@ class Desktop:
                     for b in (
                         live
                         or self.connecting
-                        or (self.want_connection and not self.linux),
+                        or (self.want_connection and self.mode == "Client"),
                         mix,
                         play,
                         share,
@@ -239,6 +303,27 @@ class Desktop:
 
     def choose_at(self, i, name):
         with self.n.lock:
+            if i == 2:
+                if (
+                    name not in ("Server", "Client")
+                    or name == self.mode
+                    or self.media.jobs
+                    or self.n.sources
+                    or self.n.output
+                ):
+                    return
+                if self.n.epoch != self.seen:
+                    return
+                self.mode = name
+                self.leave()
+                self.n.error = self.media.error = ""
+                try:
+                    self.settings.write_text(name)
+                except OSError:
+                    self.media.error = "Role changed for this session only."
+                if self.want_connection:
+                    self.join()
+                return
             if (
                 name in self.catalog[i]
                 and self.selectors[i][2]
@@ -280,7 +365,28 @@ class Desktop:
 
 
 def main():
-    if os.name == "nt":
+    if sys.platform == "darwin":
+        import tkinter as tk
+        import panel
+
+        root = tk.Tk()
+        root.title("Audio Hub · Preview")
+        model = Desktop()
+
+        def dark():
+            try:
+                return root.tk.call(
+                    "tk::unsupported::MacWindowStyle", "isdark", root._w
+                ) in ("1", 1)
+            except tk.TclError:
+                return False
+
+        panel.build(root, model, dark, hub=model)
+        try:
+            root.mainloop()
+        finally:
+            model.disconnect()
+    elif os.name == "nt":
         import ctypes
         import tkinter as tk
         import panel
