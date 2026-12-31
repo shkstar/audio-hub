@@ -1,6 +1,6 @@
 # Audio Hub
 
-Readme: [English](README.md) · Français · 한국어 · 简体中文 · 繁體中文 · Русский · 日本語 · Türkçe · Español
+Readme: [English](README.md) · [Français](README.fr.md) · [한국어](README.ko.md) · [简体中文](README.zh-CN.md) · [繁體中文](README.zh-Hant.md) · [Русский](README.ru.md) · [日本語](README.ja.md) · [Türkçe](README.tr.md) · [Español](README.es.md)
 
 
 **One headset for Ubuntu and Windows.** Leave the headset connected to Ubuntu, listen to apps on either computer and share the headset microphone with Windows when you need it.
