@@ -191,3 +191,6 @@ Mantén privados la configuración específica del equipo, las claves SSH, los r
 Esta versión está disponible bajo una licencia de **source-available** según la [Audio Hub Free Sharing License 1.0](LICENSE). Puedes utilizarla, modificarla y compartirla sin coste. No puedes venderla, cobrar por el acceso ni incluirla en una oferta de pago. Si distribuyes una versión u ofreces su funcionalidad como servicio, publica el código fuente correspondiente gratuitamente bajo las mismas condiciones. Los cambios personales que permanezcan completamente privados no requieren publicación.
 
 La condición de gratuidad queda fuera de la [Open Source Definition](https://opensource.org/osd). Las copias anteriores distribuidas bajo MIT conservan sus términos originales. Los controladores y otras herramientas externas tienen licencias independientes.
+
+<br><br>
+[![Buy me some token](assets/buy-me-some-token.svg)](https://buymeacoffee.com/taster)

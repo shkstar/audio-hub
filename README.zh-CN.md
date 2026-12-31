@@ -191,3 +191,6 @@ Linux 上使用 `python3` 和图形会话或 `xvfb-run`。Windows预览助手需
 此版本根据 [Audio Hub Free Sharing License 1.0](LICENSE) 为**源代码可用软件**。你可以免费使用、修改和共享。不得出售、对访问收费或将其包含在付费产品中。如果你分发某个版本或以服务形式提供其功能，则必须以相同条款免费发布对应源代码。完全私下保留的个人修改无需发布。
 
 免费条件不属于 [Open Source Definition](https://opensource.org/osd)。早期根据 MIT分发的副本保留其原始条款。驱动程序和其他外部工具适用单独的许可证。
+
+<br><br>
+[![Buy me some token](assets/buy-me-some-token.svg)](https://buymeacoffee.com/taster)

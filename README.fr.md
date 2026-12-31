@@ -191,3 +191,6 @@ Conservez privés les paramètres propres à la machine, les clés SSH, les jour
 Cette version est **disponible en code source** sous la [Licence gratuite de partage Audio Hub 1.0](LICENSE). Vous pouvez l’utiliser, la modifier et la partager gratuitement. Vous ne pouvez pas la vendre, facturer son accès ou l’inclure dans une offre payante. Si vous distribuez une version ou proposez ses fonctionnalités comme service, publiez gratuitement le code source correspondant sous les mêmes conditions. Les modifications personnelles conservées entièrement privées ne nécessitent aucune publication.
 
 La condition de gratuité ne relève pas de la [Définition de l’Open Source](https://opensource.org/osd). Les copies antérieures distribuées sous MIT conservent leurs conditions originales. Les pilotes et autres outils externes disposent de licences distinctes.
+
+<br><br>
+[![Buy me some token](assets/buy-me-some-token.svg)](https://buymeacoffee.com/taster)

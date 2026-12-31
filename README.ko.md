@@ -191,3 +191,6 @@ Linux에서는 `python3`와 그래픽 세션 또는 `xvfb-run`을 사용하세�
 이 릴리스는 [Audio Hub Free Sharing License 1.0](LICENSE)에 따라 **소스 공개(source-available)** 상태입니다. 무료로 사용, 변경 및 공유할 수 있습니다. 판매하거나 액세스에 비용을 받거나 유료 제품에 포함할 수 없습니다. 버전을 배포하거나 기능을 서비스로 제공하는 경우, 해당 소스 코드를 동일한 조건에 따라 무료로 공개해야 합니다. 완전히 비공개로 유지되는 개인 변경에는 공개 의무가 없습니다.
 
 무상 조건은 [Open Source Definition](https://opensource.org/osd)에 포함되지 않습니다. 이전에 MIT 라이선스로 배포된 사본은 기존 조건을 유지합니다. 드라이버 및 기타 외부 도구에는 별도의 라이선스가 적용됩니다.
+
+<br><br>
+[![Buy me some token](assets/buy-me-some-token.svg)](https://buymeacoffee.com/taster)

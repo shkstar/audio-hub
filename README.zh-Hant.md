@@ -191,3 +191,6 @@ python tests/preview.py preview.png
 此版本依[《Audio Hub Free Sharing License 1.0》](LICENSE)以 **source-available** 方式發布。你可以免費使用、修改和分享。不得出售、收取存取費用，或將其納入付費產品。若散佈某個版本或將其功能作為服務提供，則必須依相同條款免費公開相應的原始碼。完全私下保留的個人修改無需公開。
 
 無須付費的條件不符合 [Open Source Definition](https://opensource.org/osd)。早期依 MIT 分發的副本保留原有條款。驅動程式和其他外部工具各有其獨立授權。
+
+<br><br>
+[![Buy me some token](assets/buy-me-some-token.svg)](https://buymeacoffee.com/taster)

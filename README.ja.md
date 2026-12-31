@@ -191,3 +191,6 @@ Linuxでは`python3`とグラフィカルセッション、または`xvfb-run`�
 このリリースは[Audio Hub Free Sharing License 1.0](LICENSE)に基づく**ソース公開**ソフトウェアです。無料で使用、変更、共有できます。販売したり、アクセス料金を請求したり、有料サービスに含めたりすることはできません。バージョンを配布する場合、または機能をサービスとして提供する場合は、対応するソースを同じ条件で無料公開してください。完全に非公開で保持する個人的な変更は公開不要です。
 
 無償条件は[Open Source Definition](https://opensource.org/osd)の範囲外です。MITライセンスで配布された以前のコピーは元の条件を維持します。ドライバーやその他の外部ツールには別のライセンスがあります。
+
+<br><br>
+[![Buy me some token](assets/buy-me-some-token.svg)](https://buymeacoffee.com/taster)

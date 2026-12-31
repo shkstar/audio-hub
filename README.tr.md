@@ -191,3 +191,6 @@ Makineye özgü ayarları, SSH anahtarlarını, günlükleri ve çalışma zaman
 Bu sürüm [Audio Hub Free Sharing License 1.0](LICENSE) kapsamında **source-available** olarak sunulur. Ücretsiz kullanabilir, değiştirebilir ve paylaşabilirsiniz. Satamaz, erişim ücreti alamaz veya ücretli bir teklifin parçası yapamazsınız. Bir sürümü dağıtıyorsanız veya işlevini hizmet olarak sunuyorsanız, karşılık gelen kaynak kodunu aynı koşullar altında ücretsiz olarak yayınlamalısınız. Tamamen gizli tutulan kişisel değişikliklerin yayınlanması gerekmez.
 
 Ücretsiz kullanım koşulu [Open Source Definition](https://opensource.org/osd) kapsamında değildir. Daha önce MIT altında dağıtılan kopyalar asıl koşullarını korur. Sürücüler ve diğer dış araçların ayrı lisansları vardır.
+
+<br><br>
+[![Buy me some token](assets/buy-me-some-token.svg)](https://buymeacoffee.com/taster)
