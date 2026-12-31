@@ -31,3 +31,5 @@
 !/docs/windows-dark.png
 !/docs/linux-dark.png
 !/docs/TRANSLATION-PROMPT.md
+!/scripts/output_route.py
+!/tests/test_output_route.py

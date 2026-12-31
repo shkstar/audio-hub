@@ -13,6 +13,7 @@ base = Path(__file__).resolve().parent
 windows = os.name == "nt"
 if windows:
     import client
+    from output_route import Route
 
 
 def open_control():
@@ -73,6 +74,8 @@ class Controller:
     def __init__(self):
         self.events = queue.Queue()
         self.commands = queue.Queue()
+        self.output = Route() if windows else None
+        self.route_error = ""
         self.stopped = False
         self.proc = None
         self.attempt = 0
@@ -147,8 +150,6 @@ class Controller:
                     d = exchange(p, request)
                     if d.get("error") == "Bad packet counters":
                         raise IOError("Reloading receiver controls")
-                    if windows:
-                        client.playback(bool(d.get("live") and d.get("play") == "ON"))
                     if d.get("state"):
                         if windows:
                             if d["live"] and not client.managed():
@@ -160,6 +161,13 @@ class Controller:
                             self.reconcile(d)
                         if d["live"]:
                             self.note = ""
+                    if windows:
+                        playing = bool(d.get("live") and d.get("play") == "ON")
+                        if not playing:
+                            client.playback(False)
+                        self.route_error = self.output.sync(playing)
+                        if playing:
+                            client.playback(True)
                     self.events.put((cmd, d, time.monotonic()))
                     try:
                         cmd = self.commands.get(timeout=1.35)
@@ -178,6 +186,7 @@ class Controller:
                         client.playback(False)
                     except OSError:
                         pass
+                    self.route_error = self.output.sync(False)
                 if p and p.poll() is None:
                     p.kill()
                 if p:
@@ -210,7 +219,8 @@ class Controller:
         ):
             return False
         return (
-            not self.last["enabled"]
+            not self.route_error
+            and not self.last["enabled"]
             and self.last.get("receiver") in ("inactive", "failed")
             and self.last["mic"] == "OFF"
             and (not windows or not client.managed())
@@ -234,7 +244,7 @@ class Controller:
                 ["CHECKING"] * 3,
                 [None] * 3,
                 "Checking controls",
-                self.note,
+                self.route_error or self.note,
                 "Auto",
                 [],
             )
@@ -267,6 +277,8 @@ class Controller:
         note = (
             self.feedback if time.monotonic() < getattr(self, "until", 0) else self.note
         )
+        if self.route_error:
+            note = self.route_error
         if not note and d["state"] == "failed":
             note = "Receiver failed. Check LAN, guard and audio prerequisites."
         if not note:

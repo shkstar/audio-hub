@@ -28,7 +28,7 @@ The panels follow each computer’s own appearance preference. The screenshots u
 
 **Ubuntu is the server.** Connect the headset to Ubuntu by Bluetooth or USB. Ubuntu runs a JackTrip receiver and uses PipeWire to mix incoming Windows sound with local Linux apps. The Ubuntu panel calls this role **Linux receiver**.
 
-**Windows is the client.** It starts the JackTrip connection to Ubuntu over your home network. Choose **CABLE Input** as the output of a Windows app you want to hear on the headset. Choose **Line 1** as that app’s microphone if you want to speak through the headset.
+**Windows is the client.** It starts the JackTrip connection to Ubuntu over your home network. Leave your Windows apps on **Default**. Once Playback is active, the Windows panel switches the standard playback device to **CABLE Input**. Switching Playback off or disconnecting restores the previous speaker or headphones if still available. A manual change during playback takes priority. The separate communications and microphone defaults are left alone. Choose **Line 1** as that app’s microphone if you want to speak through the headset.
 
 ```mermaid
 flowchart LR
@@ -115,7 +115,7 @@ python3 scripts/receiver-panel.py
 
 ### 2. Set up the Windows client
 
-1. Install the prerequisites and configure both cables for stereo at 48 kHz. Route the desired Windows apps to **CABLE Input**. Disable device monitoring on the return cable. Keep the local ports 4466 and 4467 free.
+1. Install the prerequisites and configure both cables for stereo at 48 kHz. Choose your usual local speakers or headphones as the default output before connecting. Apps pinned to a specific endpoint ignore changes to the system default. Disable device monitoring on the return cable. Keep the local ports 4466 and 4467 free.
 2. Configure a key-based SSH alias for the Linux desktop account. Verify the host fingerprint independently before trusting it. Confirm `ssh -o BatchMode=yes hub-host true` works with your alias.
 3. Copy `setup/windows.example.json` to `scripts/local.json`. Set the alias, Linux project path relative to the user home, server IPv4 and exact trusted executable and DLL paths. Use `Get-NetIPAddress -AddressFamily IPv4` to map local IPv4 addresses to numeric interface indexes in `sources`. The client checks the selected direct route before starting. It never rewrites routes or VPN settings.
 4. Test the bridge and open **Audio Hub.cmd**. Keep the project in a private directory writable only by trusted users.
@@ -160,6 +160,8 @@ This is a proposal. Today’s client checks for a direct LAN route. Do not expos
 Other ideas include an iPad receiver, a macOS client and translated guides. See the [translation prompt](docs/TRANSLATION-PROMPT.md) to help with documentation.
 
 ## Troubleshooting and removal
+
+- Windows automatic switching uses the undocumented IPolicyConfig interface. If switching fails, select your output manually. If the panel crashes while the cable is selected, reopen it to recover the saved output. Keep the local output-restore.json file private.
 
 - Waiting for Windows means the receiver is ready for a client. Check the Windows panel, configured SSH alias, audio endpoints and direct LAN route. An unrelated JackTrip process blocks startup.
 - Check `systemctl --user status audiohub-lan.service` and `journalctl --user -u audiohub-lan.service` for receiver errors. The service runs the guard and one receiver. The Windows panel manages one client and one PowerShell bridge. The mic can also hold a temporary call-mode stream and two PipeWire links.
