@@ -56,6 +56,27 @@ class PanelTests(unittest.TestCase):
         self.p.choose("USB")
         self.assertEqual(self.c.commands.get_nowait(), "select:USB")
 
+    def test_windows_single_click(self):
+        panel = ui.Presenter(self.c, True)
+        panel.update()
+        self.assertTrue(self.c.commands.empty())
+        panel.toggle(2, lambda _: self.fail("Unexpected confirmation"))
+        self.assertEqual(self.c.commands.get_nowait(), "mic-on")
+        self.assertTrue(self.c.commands.empty())
+
+    def test_windows_rechecks_before_sending(self):
+        for changes in (
+            dict(live=False),
+            dict(output="Bluetooth"),
+            dict(mic_available=False),
+        ):
+            self.show()
+            panel = ui.Presenter(self.c, True)
+            panel.update()
+            self.c.events.put(("status", dict(READY, **changes)))
+            panel.toggle(2)
+            self.assertTrue(self.c.commands.empty())
+
     def test_confirmation(self):
         self.p.toggle(2, lambda _: False)
         self.assertTrue(self.c.commands.empty())
@@ -138,21 +159,33 @@ class PanelTests(unittest.TestCase):
             self.assertNotEqual(ui.tint(token, True), token)
 
     def test_output_intent(self):
-        for event in ({}, {"error":"timeout"}, dict(READY,live=False),
-                      dict(READY,live=False,play="OFF",playback_requested=True),
-                      dict(READY,play="OFF",output="Unavailable",playback_requested=True)):
+        for event in (
+            {},
+            {"error": "timeout"},
+            dict(READY, live=False),
+            dict(READY, live=False, play="OFF", playback_requested=True),
+            dict(READY, play="OFF", output="Unavailable", playback_requested=True),
+        ):
             self.assertIsNone(hub_ui.output_request(event))
-        self.assertIs(hub_ui.output_request(READY),True)
-        self.assertIs(hub_ui.output_request(dict(READY,enabled=False)),False)
-        self.assertIs(hub_ui.output_request(dict(READY,playback_requested=False,play="OFF")),False)
+        self.assertIs(hub_ui.output_request(READY), True)
+        self.assertIs(hub_ui.output_request(dict(READY, enabled=False)), False)
+        self.assertIs(
+            hub_ui.output_request(dict(READY, playback_requested=False, play="OFF")),
+            False,
+        )
 
     def test_gate_does_not_flap(self):
-        good=dict(READY,playback_requested=True)
+        good = dict(READY, playback_requested=True)
         self.assertTrue(hub_ui.gate_request(good))
-        for reason in ("connected","checking return"):
-            self.assertIsNone(hub_ui.gate_request(dict(good,live=False,state=reason)))
-        for change in (dict(play="OFF"),dict(state="waiting"),dict(enabled=False),dict(playback_requested=False)):
-            self.assertIs(hub_ui.gate_request(dict(good,**change)),False)
+        for reason in ("connected", "checking return"):
+            self.assertIsNone(hub_ui.gate_request(dict(good, live=False, state=reason)))
+        for change in (
+            dict(play="OFF"),
+            dict(state="waiting"),
+            dict(enabled=False),
+            dict(playback_requested=False),
+        ):
+            self.assertIs(hub_ui.gate_request(dict(good, **change)), False)
 
     def test_images(self):
         for name in (*ui.ICONS, "logo", "switch-on", "switch-off"):

@@ -8,6 +8,8 @@ Readme: [English](README.md) · [Français](README.fr.md) · [한국어](README.
 
 [작동 방식](#작동-방식) · [직접 구성하기](#직접-구성하기) · [Android와 iPad](#android와-ipad) · [로드맵](#로드맵)
 
+**[문제 해결 및 에이전트 지침(영어)](docs/FIRST-RUN.md)**
+
 ## 데스크톱 컨트롤
 
 | Ubuntu 서버 | Windows 클라이언트 |
@@ -74,8 +76,8 @@ flowchart LR
 | --- | --- |
 | Connection | 보호된 수신기와 Windows 클라이언트를 시작합니다. ON은 피어 핸드셰이크, LAN 패킷 활동 및 최신 Windows 반환 보고서를 요구합니다. |
 | Playback | 헤드셋을 연결하고 Windows 오디오를 허용합니다. OFF는 연결을 해제하고 동기화 후 전송 PCM을 무음으로 교체합니다. 연결은 열린 상태로 유지됩니다. |
-| Microphone | 선택한 모노 소스를 두 반환 채널로 보내기 전에 확인을 요청합니다. 양쪽 모두 해제할 수 있습니다. Windows 앱 마이크로 **Line 1**을 선택하세요. |
-| Headset | 구성된 출력 중 Linux 기본 장치를 자동으로 선호합니다. 마이크가 꺼진 상태에서 사용 가능한 USB 또는 Bluetooth 엔드포인트를 선택하세요. |
+| Microphone | Windows에서는 한 번 클릭하면 마이크가 Line 1로 공유됩니다. Linux에서는 확인이 필요합니다. 헤드셋을 바꾸면 공유가 중단됩니다. |
+| Headset | 두 컴퓨터에서 감지된 헤드셋을 선택할 수 있습니다. Auto는 지원되는 Linux 기본 출력을 우선합니다. |
 | Close window | 패널을 최소화하고 해당 패널이 연 마이크 세션을 해제합니다. 재생은 계속됩니다. |
 | Disconnect and exit | 공유 오디오 세션을 중지하고 종료 확인 후 해당 패널을 종료합니다. 다른 패널은 계속 사용할 수 있습니다. |
 
@@ -130,7 +132,7 @@ powershell.exe -NoProfile -File .\scripts\ReturnBridge.ps1 -CheckOnly
 
 1. 두 패널을 엽니다. **Auto** 또는 원하는 헤드셋을 선택한 다음 **Connection**을 켭니다. **Connected**를 기다리고 두 컴퓨터에서 **Details**를 확인합니다.
 2. 마이크가 꺼진 상태에서 작은 Windows 오디오를 재생합니다. Ubuntu와 Windows에서 차례로 재생을 전환합니다. 소리가 두 패널을 따라가는지 확인합니다.
-3. 재생을 멈추고 Windows 앱의 입력으로 **Line 1**을 선택합니다. 마이크를 켜고 확인 프롬프트를 수락한 다음 앱의 입력 미터를 확인합니다. 마이크를 다시 끕니다. Windows 장치 모니터링은 활성화하지 마세요.
+3. 재생을 멈추고 Windows 앱의 입력으로 **Line 1**을 선택합니다. 마이크를 켜고 앱의 입력 미터를 확인합니다. 마이크를 다시 끕니다. Windows 장치 모니터링은 활성화하지 마세요.
 
 ## Android와 iPad
 

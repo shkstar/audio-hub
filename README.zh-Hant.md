@@ -8,6 +8,8 @@ Readme: [English](README.md) · [Français](README.fr.md) · [한국어](README.
 
 [運作原理](#運作原理) · [自行組建](#自行組建) · [Android 與 iPad](#android-與-ipad) · [路線圖](#路線圖)
 
+**[首次使用、疑難排解及可複製的 AI 助手指令（英文）](docs/FIRST-RUN.md)**
+
 ## 桌面控制
 
 | Ubuntu server | Windows client |
@@ -74,8 +76,8 @@ flowchart LR
 | --- | --- |
 | Connection | 啟動受保護的接收器和 Windows 用戶端。只有在對端握手、LAN 封包活動和最新的 Windows 回傳報告都存在時，ON 才會啟用。 |
 | Playback | 連接耳機並允許 Windows 音訊。OFF 會取消連接，並在同步後以靜音取代傳出的 PCM。連接會保持開啟。 |
-| Microphone | 在將選定的單聲道來源傳送到兩個回傳聲道前先詢問確認。任一端都可以釋放麥克風。請選擇 **Line 1** 作為 Windows 應用程式麥克風。 |
-| Headset | 預設會在已設定的輸出中選用 Linux 預設裝置。麥克風關閉時，可選擇可用的 USB 或藍牙端點。 |
+| Microphone | 在 Windows 按一下即可將麥克風聲音傳送至 Line 1。Linux 會先要求確認。切換耳機會停止共享。 |
+| Headset | 兩端都能選擇偵測到的耳機。Auto 優先使用符合條件的 Linux 預設輸出。 |
 | Close window | 最小化面板並釋放該面板開啟的任何麥克風工作階段。播放會繼續。 |
 | Disconnect and exit | 停止共用音訊工作階段，並在關閉檢查後退出該面板。另一個面板仍會保持可用。 |
 
@@ -130,7 +132,7 @@ powershell.exe -NoProfile -File .\scripts\ReturnBridge.ps1 -CheckOnly
 
 1. 開啟兩個面板。選擇 **Auto** 或所需耳機，然後開啟 **Connection**。等待 **Connected**，並在兩台電腦上查看 **Details**。
 2. 麥克風關閉時，播放微弱的 Windows 音訊。先從 Ubuntu 再從 Windows 切換播放。確認聲音會跟隨兩個面板變更。
-3. 停止播放，並選擇 **Line 1** 作為 Windows 應用程式的輸入。開啟麥克風，確認提示，並檢查應用程式的輸入計量。再次關閉麥克風。避免啟用 Windows 裝置監聽。
+3. 停止播放，並選擇 **Line 1** 作為 Windows 應用程式的輸入。開啟麥克風，並檢查應用程式的輸入計量。再次關閉麥克風。避免啟用 Windows 裝置監聽。
 
 ## Android 與 iPad
 

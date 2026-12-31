@@ -9,6 +9,8 @@ I built this for my own desk because switching Bluetooth connections every time 
 
 [How it works](#how-it-works) · [Build your own](#build-your-own) · [Android and iPad](#android-and-ipad) · [Roadmap](#roadmap)
 
+**[First run, troubleshooting and a copyable prompt for your agent](docs/FIRST-RUN.md)**
+
 ## Desktop controls
 
 | Ubuntu server | Windows client |
@@ -75,8 +77,8 @@ Open Audio Hub on both desktops. Either panel can start or stop the connection w
 | --- | --- |
 | Connection | Starts the guarded receiver and the Windows client. ON requires the peer handshake, LAN packet activity and a fresh Windows return report. |
 | Playback | Links the headset and permits Windows audio. OFF unlinks it and replaces the outgoing PCM with silence after synchronization. The connection stays open. |
-| Microphone | Asks before sending the selected mono source to both return channels. Either side can release it. Select **Line 1** as your Windows app microphone. |
-| Headset | Auto prefers the Linux default among configured outputs. Choose an available USB or Bluetooth endpoint with the microphone off. |
+| Microphone | On Windows, one click shares the headset mic with Line 1. Linux asks for confirmation. Changing headsets stops sharing. |
+| Headset | Choose a detected headset on either desktop. Auto prefers the Linux default when eligible. |
 | Close window | Minimizes the panel and releases any mic session opened by that panel. Playback continues. |
 | Disconnect and exit | Stops the shared audio session and exits that panel after shutdown checks. The other panel stays available. |
 
@@ -133,7 +135,7 @@ Both panels discover connected Ubuntu stereo outputs identified as headphones or
 
 1. Open both panels. Select **Auto** or the desired headset, then turn on **Connection**. Wait for **Connected** and check **Details** on both computers.
 2. With the mic off, play quiet Windows audio. Toggle playback from Ubuntu and then from Windows. Confirm that the sound follows both panels.
-3. Stop playback and select **Line 1** as a Windows app’s input. Turn on the microphone, confirm the prompt and check the app’s input meter. Switch the mic off again. Avoid enabling Windows device monitoring.
+3. Stop playback and select **Line 1** as a Windows app’s input. Turn on the microphone and check the app’s input meter. Switch the mic off again. Avoid enabling Windows device monitoring.
 
 ## Android and iPad
 

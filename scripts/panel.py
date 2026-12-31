@@ -165,11 +165,8 @@ def build(root, controller, dark_preference=ui.windows_dark):
     sub = []
     icons = []
 
-    def confirm(text):
-        return messagebox.askokcancel("Microphone", text, parent=root, default="cancel")
-
     def toggle(i):
-        model.toggle(i, confirm)
+        model.toggle(i)
         refresh()
 
     for i, name in enumerate(ui.ROWS):

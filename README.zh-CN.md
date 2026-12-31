@@ -8,6 +8,8 @@ Readme：[English](README.md) · [Français](README.fr.md) · [한국어](README
 
 [工作原理](#工作原理) · [自行构建](#自行构建) · [Android 和 iPad](#android-和-ipad) · [路线图](#路线图)
 
+**[首次使用、故障排查和可复制的智能体提示词（英文）](docs/FIRST-RUN.md)**
+
 ## 桌面控件
 
 | Ubuntu 服务器 | Windows 客户端 |
@@ -74,8 +76,8 @@ flowchart LR
 | --- | --- |
 | Connection | 启动受保护的接收器和 Windows 客户端。ON 需要对端握手、局域网数据包活动和新的 Windows 返回报告。 |
 | Playback | 连接耳机并允许 Windows 音频。OFF 会取消连接，并在同步后用静音替换传出的 PCM。连接保持打开。 |
-| Microphone | 在将选定的单声道源发送到两个返回通道之前先请求确认。任一端都可以释放麦克风。选择 **Line 1** 作为 Windows 应用的麦克风。 |
-| Headset | 在已配置的输出中自动偏好 Linux 默认输出。麦克风关闭时选择可用的 USB 或蓝牙端点。 |
+| Microphone | 在 Windows 上单击即可将麦克风声音发送至 Line 1。Linux 会先要求确认。切换耳机会停止共享。 |
+| Headset | 任一端都能选择检测到的耳机。Auto 优先使用符合条件的 Linux 默认输出。 |
 | Close window | 最小化面板并释放该面板打开的麦克风会话。播放继续。 |
 | Disconnect and exit | 停止共享音频会话，并在关闭检查后退出该面板。另一个面板仍然可用。 |
 
@@ -130,7 +132,7 @@ powershell.exe -NoProfile -File .\scripts\ReturnBridge.ps1 -CheckOnly
 
 1. 打开两个面板。选择 **Auto** 或所需耳机，然后打开 **Connection**。等待 **Connected**，并在两台电脑上检查 **Details**。
 2. 麦克风关闭时播放低音量的 Windows 音频。分别从 Ubuntu 和 Windows 切换播放。确认声音会跟随两个面板。
-3. 停止播放，并选择 **Line 1**作为 Windows 应用的输入。打开麦克风，确认提示，并检查应用的输入音量计。再次关闭麦克风。避免启用 Windows 设备监听。
+3. 停止播放，并选择 **Line 1**作为 Windows 应用的输入。打开麦克风，并检查应用的输入音量计。再次关闭麦克风。避免启用 Windows 设备监听。
 
 ## Android 和 iPad
 

@@ -174,3 +174,14 @@ with (
     else:
         raise AssertionError("Live microphone allowed a switch")
 print("PASS: discovery, duplicate labels, unplug, microphone interlock")
+
+with (
+    patch.object(h, "stop_shared") as revoke,
+    patch.object(h, "run", side_effect=OSError("service query unavailable")),
+):
+    try:
+        h.locked("mic-off")
+    except OSError:
+        pass
+    revoke.assert_called_once()
+print("PASS: microphone release precedes fallible status queries")

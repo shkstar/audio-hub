@@ -8,6 +8,8 @@ Bluetooth bağlantısını her bilgisayar değişikliğinde yeniden kurmanın ye
 
 [Nasıl çalışır](#nasıl-çalışır) · [Kendi kurulumunuzu oluşturun](#kendi-kurulumunuzu-oluşturun) · [Android ve iPad](#android-ve-ipad) · [Yol haritası](#yol-haritası)
 
+**[Sorun giderme ve ajan talimatları (İngilizce)](docs/FIRST-RUN.md)**
+
 ## Masaüstü kontrolleri
 
 | Ubuntu server | Windows client |
@@ -74,8 +76,8 @@ Bunlar bu kurulumda kullanılan bileşenlerdir. Alternatifler tasarım öneriler
 | --- | --- |
 | Connection | Korumalı alıcıyı ve Windows istemcisini başlatır. ON için karşı tarafla el sıkışma, LAN paket trafiği ve yeni bir Windows return raporu gerekir. |
 | Playback | Kulaklığı bağlar ve Windows sesine izin verir. OFF bağlantıyı kaldırır ve eşitlemeden sonra çıkan PCM’i sessizliğe dönüştürür. Bağlantı açık kalır. |
-| Microphone | Seçilen mono kaynağı her iki return kanalına göndermeden önce onay ister. Her iki taraf da mikrofonu bırakabilir. Windows uygulama mikrofonu olarak **Line 1** seçeneğini kullanın. |
-| Headset | Yapılandırılmış çıkışlar arasında Linux varsayılanını tercih eder. Mikrofon kapalıyken kullanılabilir bir USB veya Bluetooth uç noktası seçin. |
+| Microphone | Windows’ta tek tıklamayla mikrofon Line 1 ile paylaşılır. Linux onay ister. Kulaklık değişince paylaşım durur. |
+| Headset | Algılanan kulaklığı iki bilgisayardan da seçebilirsiniz. Auto, uygun olduğunda Linux varsayılanını tercih eder. |
 | Close window | Paneli küçültür ve o panel tarafından açılan mikrofon oturumunu bırakır. Oynatma devam eder. |
 | Disconnect and exit | Paylaşılan ses oturumunu durdurur ve kapatma kontrollerinden sonra panelden çıkar. Diğer panel kullanılabilir durumda kalır. |
 
@@ -130,7 +132,7 @@ powershell.exe -NoProfile -File .\scripts\ReturnBridge.ps1 -CheckOnly
 
 1. İki paneli açın. **Auto** veya istediğiniz kulaklığı seçin, ardından **Connection** seçeneğini açın. **Connected** durumunu bekleyin ve her iki bilgisayarda da **Details** seçeneğini kontrol edin.
 2. Mikrofon kapalıyken düşük sesli Windows sesi oynatın. Önce Ubuntu’dan, sonra Windows’tan oynatmayı açıp kapatın. Sesin iki panelde nasıl değiştiğini doğrulayın.
-3. Oynatmayı durdurun ve Windows uygulaması girişi olarak **Line 1** seçeneğini belirleyin. Mikrofonu açın, istemi onaylayın ve uygulamanın giriş göstergesini kontrol edin. Mikrofonu tekrar kapatın. Windows device monitoring’i etkinleştirmeyin.
+3. Oynatmayı durdurun ve Windows uygulaması girişi olarak **Line 1** seçeneğini belirleyin. Mikrofonu açın ve uygulamanın giriş göstergesini kontrol edin. Mikrofonu tekrar kapatın. Windows device monitoring’i etkinleştirmeyin.
 
 ## Android ve iPad
 

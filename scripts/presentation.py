@@ -171,6 +171,7 @@ class View:
 class Presenter:
     def __init__(self, controller, windows):
         self.c = controller
+        self.windows = windows
         self.role = "Windows client" if windows else "Linux receiver"
         self.deadline = None
         self.expanded = False
@@ -249,14 +250,14 @@ class Presenter:
         )
         return self.current
 
-    def toggle(self, index, confirm):
+    def toggle(self, index, confirm=None):
         before = self.current
         action = before.actions[index]
         if not action:
             return
         if action == "mic-on":
             generation = self.generation
-            if not confirm(PROMPT):
+            if not self.windows and (confirm is None or not confirm(PROMPT)):
                 return
             after = self.update()
             if (

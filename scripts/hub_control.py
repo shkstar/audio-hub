@@ -447,6 +447,11 @@ def handle(cmd):
 
 
 def locked(cmd):
+    # Revoke sharing even if the next service or device query fails.
+    if cmd == "mic-off":
+        stop_shared()
+    elif cmd == "release":
+        release()
     mode = run("systemctl", "--user", "show", "-p", "ActiveState", "--value", unit)
     reporter = runtime / "audiohub-return.json"
     if cmd.startswith("report:"):
@@ -553,14 +558,10 @@ def locked(cmd):
         if m and on:
             start_live(g, s)
         else:
-            if m:
-                stop_shared()
             link(snapshot(), s, m, on)
         if not m:
             flag(off, not on)
-    elif cmd == "release":
-        release()
-    elif cmd not in ("status", "connect", "disconnect", "restore"):
+    elif cmd not in ("release", "status", "connect", "disconnect", "restore"):
         raise ValueError("Unsupported action")
     g = snapshot()
     if (

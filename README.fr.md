@@ -8,6 +8,8 @@ J’ai créé cette configuration pour mon propre bureau, car la reconnexion Blu
 
 [Comment cela fonctionne](#comment-cela-fonctionne) · [Construire votre propre configuration](#construire-votre-propre-configuration) · [Android et iPad](#android-et-ipad) · [Feuille de route](#feuille-de-route)
 
+**[Dépannage et consignes pour votre agent (en anglais)](docs/FIRST-RUN.md)**
+
 ## Contrôles du bureau
 
 | Serveur Ubuntu | Client Windows |
@@ -74,8 +76,8 @@ Ouvrez Audio Hub sur les deux bureaux. Chaque panneau peut démarrer ou arrêter
 | --- | --- |
 | Connection | Démarre le récepteur protégé et le client Windows. ON nécessite la poignée de main avec l’homologue, l’activité des paquets LAN et un rapport Windows de retour récent. |
 | Playback | Relie le casque et autorise l’audio Windows. OFF le dissocie et remplace le PCM sortant par du silence après synchronisation. La connexion reste ouverte. |
-| Microphone | Demande confirmation avant d’envoyer la source mono sélectionnée vers les deux canaux de retour. Chaque côté peut la libérer. Sélectionnez **Line 1** comme microphone de votre application Windows. |
-| Headset | Sélectionne automatiquement Linux par défaut parmi les sorties configurées. Choisissez un point de terminaison USB ou Bluetooth disponible avec le microphone désactivé. |
+| Microphone | Sous Windows, un clic partage le micro avec Line 1. Linux demande confirmation. Changer de casque coupe le partage. |
+| Headset | Choisissez un casque détecté depuis l’un des deux postes. Auto privilégie la sortie Linux par défaut si elle est compatible. |
 | Close window | Réduit le panneau et libère toute session micro ouverte par ce panneau. La lecture continue. |
 | Disconnect and exit | Arrête la session audio partagée et ferme ce panneau après les vérifications d’arrêt. L’autre panneau reste disponible. |
 
@@ -130,7 +132,7 @@ powershell.exe -NoProfile -File .\scripts\ReturnBridge.ps1 -CheckOnly
 
 1. Ouvrez les deux panneaux. Sélectionnez **Auto** ou le casque souhaité, puis activez **Connection**. Attendez **Connected** et consultez **Details** sur les deux ordinateurs.
 2. Avec le microphone désactivé, diffusez un son Windows discret. Activez puis désactivez la lecture depuis Ubuntu, puis depuis Windows. Vérifiez que le son suit les deux panneaux.
-3. Arrêtez la lecture et sélectionnez **Line 1** comme entrée d’une application Windows. Activez le microphone, confirmez l’invite et consultez le niveau d’entrée de l’application. Désactivez de nouveau le microphone. Évitez d’activer la surveillance de l’appareil Windows.
+3. Arrêtez la lecture et sélectionnez **Line 1** comme entrée d’une application Windows. Activez le microphone et consultez le niveau d’entrée de l’application. Désactivez de nouveau le microphone. Évitez d’activer la surveillance de l’appareil Windows.
 
 ## Android et iPad
 

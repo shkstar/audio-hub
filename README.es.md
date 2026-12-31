@@ -8,6 +8,8 @@ Lo hice para mi propio escritorio porque cambiar las conexiones Bluetooth cada v
 
 [Cómo funciona](#cómo-funciona) · [Crea tu propia instalación](#crea-tu-propia-instalación) · [Android y iPad](#android-y-ipad) · [Hoja de ruta](#hoja-de-ruta)
 
+**[Guía de diagnóstico e instrucciones para tu agente (en inglés)](docs/FIRST-RUN.md)**
+
 ## Controles de escritorio
 
 | Ubuntu server | Windows client |
@@ -74,8 +76,8 @@ Abre Audio Hub en ambos equipos. Cualquiera de los paneles puede iniciar o deten
 | --- | --- |
 | Connection | Inicia el receptor protegido y el cliente de Windows. ON requiere el protocolo de enlace con el equipo, actividad de paquetes LAN y un informe reciente de retorno de Windows. |
 | Playback | Conecta los auriculares y permite el audio de Windows. OFF desconecta la ruta y sustituye el PCM saliente por silencio después de la sincronización. La conexión permanece abierta. |
-| Microphone | Solicita confirmación antes de enviar la fuente mono seleccionada a ambos canales de retorno. Cualquiera de los equipos puede liberarlo. Selecciona **Line 1** como micrófono de la aplicación de Windows. |
-| Headset | Prefiere automáticamente la salida predeterminada de Linux entre las configuradas. Elige un punto final USB o Bluetooth disponible con el micrófono desactivado. |
+| Microphone | En Windows, un clic comparte el micrófono con Line 1. Linux pide confirmación. Cambiar de auriculares detiene el envío. |
+| Headset | Elige los auriculares detectados desde cualquiera de los equipos. Auto prioriza la salida predeterminada de Linux si es compatible. |
 | Close window | Minimiza el panel y libera cualquier sesión de micrófono abierta por ese panel. La reproducción continúa. |
 | Disconnect and exit | Detiene la sesión de audio compartida y sale de ese panel después de comprobar el cierre. El otro panel permanece disponible. |
 
@@ -130,7 +132,7 @@ powershell.exe -NoProfile -File .\scripts\ReturnBridge.ps1 -CheckOnly
 
 1. Abre ambos paneles. Selecciona **Auto** o los auriculares deseados y activa **Connection**. Espera a **Connected** y consulta **Details** en ambos equipos.
 2. Con el micrófono desactivado, reproduce audio bajo de Windows. Activa la reproducción desde Ubuntu y luego desde Windows. Confirma que el sonido sigue ambos paneles.
-3. Detén la reproducción y selecciona **Line 1** como entrada de una aplicación de Windows. Activa el micrófono, confirma la solicitud y consulta el medidor de entrada de la aplicación. Vuelve a desactivar el micrófono. Evita activar la monitorización del dispositivo en Windows.
+3. Detén la reproducción y selecciona **Line 1** como entrada de una aplicación de Windows. Activa el micrófono y consulta el medidor de entrada de la aplicación. Vuelve a desactivar el micrófono. Evita activar la monitorización del dispositivo en Windows.
 
 ## Android y iPad
 
