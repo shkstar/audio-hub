@@ -13,6 +13,14 @@
 
 <sub>畫面使用模擬裝置，控制台會跟隨系統切換深淺色。</sub>
 
+## 用同一副耳機通話、語音輸入和聽文章
+
+- **在 Windows 開會。** 耳機保持連接 Ubuntu，在 **Listen on** 選 **Ubuntu**，開啟 **Playback**。會議程式的咪高峰選 **Line 1**，確認畫面顯示 **Ubuntu → Windows 11** 後再開啟 **Microphone**，就能用同一副耳機聽和講。
+
+- **用語音回覆訊息（語音轉文字）。** 在 Ubuntu 直接選耳機咪高峰，Windows 選 **Line 1**，[已設定的 Mac](docs/NATIVE.md) 選 **BlackHole 16ch**（實驗功能），再啟動應用程式的語音輸入。Audio Hub 一次只會將咪高峰傳到一部遠端電腦。
+
+- **聽文件朗讀（文字轉語音）。** 使用應用程式的朗讀功能，同一副耳機就能聽到 Ubuntu 和 Windows 的聲音。要聽 Mac 的朗讀，請用 **BlackHole 2ch** 和 **Advanced → Send to room**，再在 Ubuntu 開啟 **Listen here**。全程毋須開咪。
+
 ## 選擇在哪裡聽
 
 - **[Ubuntu](docs/SETUP.md#1-set-up-ubuntu)** · 連接耳機，將本機聲音和 Windows 播放的音訊混合。

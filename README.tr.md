@@ -13,6 +13,14 @@ Kulaklık Ubuntu’ya bağlı kalsın. Bluetooth bağlantısını değiştirmede
 
 <sub>Ekran görüntülerinde temsili cihazlar kullanılır. Paneller sistem temasını izler.</sub>
 
+## Tek kulaklıkla arama yapın, yazdırın ve metin dinleyin
+
+- **Windows’ta toplantıya katılın.** Kulaklık Ubuntu’ya bağlı kalsın. **Listen on** altında **Ubuntu** seçeneğini belirleyin ve **Playback** düğmesini açın. Toplantı uygulamasında mikrofon olarak **Line 1** seçin. **Ubuntu → Windows 11** yönünü doğrulayıp **Microphone** düğmesini açın.
+
+- **Yanıtınızı sesle yazın (konuşmayı metne dönüştürme).** Ubuntu’da kulaklık mikrofonunu, Windows’ta **Line 1** veya [yapılandırılmış Mac’te](docs/NATIVE.md) **BlackHole 16ch** seçin (deneysel). Uygulamanızda dikteyi başlatın. Mikrofon aynı anda yalnızca bir uzak bilgisayarla paylaşılabilir.
+
+- **Bir belgeyi dinleyin (metni konuşmaya dönüştürme).** Uygulamanızda sesli okumayı başlatın. Ubuntu ve Windows sesini aynı kulaklıkta duyabilirsiniz. Mac’te **BlackHole 2ch** ve **Advanced → Send to room** kullanın, ardından Ubuntu’da **Listen here** seçeneğini açın. Mikrofon kapalı kalabilir.
+
 ## Dinleme yerini seçin
 
 - **[Ubuntu](docs/SETUP.md#1-set-up-ubuntu)** · Kulaklığı buraya bağlayın ve yerel sesi Windows sesiyle karıştırın.

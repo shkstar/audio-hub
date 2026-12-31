@@ -13,6 +13,14 @@ Deja los auriculares conectados a Ubuntu. Escucha Windows y Linux a la vez y env
 
 <sub>Las capturas usan dispositivos simulados y se adaptan al tema del sistema.</sub>
 
+## Unos auriculares para llamadas, dictado y lectura en voz alta
+
+- **Participa en una reunión en Windows.** Deja los auriculares conectados a Ubuntu. Elige **Ubuntu** en **Listen on**, activa **Playback** y selecciona **Line 1** como micrófono en la aplicación. Comprueba que aparezca **Ubuntu → Windows 11** antes de activar **Microphone**.
+
+- **Dicta una respuesta (voz a texto).** Usa el micrófono de los auriculares en Ubuntu, **Line 1** en Windows o **BlackHole 16ch** en un [Mac configurado](docs/NATIVE.md) (experimental). Inicia el dictado en tu aplicación. El micrófono solo se comparte con un equipo remoto a la vez.
+
+- **Escucha un documento (texto a voz).** Activa la lectura en voz alta en tu aplicación. Escucha Ubuntu y Windows con los mismos auriculares. Para el Mac, usa **BlackHole 2ch** y **Advanced → Send to room** y activa **Listen here** en Ubuntu. Deja el micrófono apagado.
+
 ## Dónde escuchar
 
 - **[Ubuntu](docs/SETUP.md#1-set-up-ubuntu)** · Conecta los auriculares aquí y mezcla el sonido local con Windows.

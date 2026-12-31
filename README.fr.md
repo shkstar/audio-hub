@@ -13,6 +13,14 @@ Gardez le casque connecté à Ubuntu pour écouter Windows et Linux ensemble. En
 
 <sub>Les captures utilisent des appareils fictifs et suivent le thème du système.</sub>
 
+## Un casque pour les appels, la dictée et la lecture à voix haute
+
+- **Participez à une réunion sous Windows.** Laissez le casque connecté à Ubuntu. Choisissez **Ubuntu** dans **Listen on**, activez **Playback** et sélectionnez **Line 1** comme micro dans l’application. Vérifiez que **Ubuntu → Windows 11** s’affiche avant d’activer **Microphone**.
+
+- **Dictez une réponse (reconnaissance vocale).** Sélectionnez le micro du casque sous Ubuntu, **Line 1** sous Windows ou **BlackHole 16ch** sur un [Mac configuré](docs/NATIVE.md) (expérimental). Lancez la dictée dans votre application. Le micro ne peut être partagé qu’avec un ordinateur distant à la fois.
+
+- **Écoutez un document (synthèse vocale).** Lancez la lecture à voix haute dans votre application. Le même casque diffuse les voix d’Ubuntu et de Windows. Pour le Mac, utilisez **BlackHole 2ch** et **Advanced → Send to room**, puis activez **Listen here** sous Ubuntu. Laissez le micro éteint.
+
 ## Où écouter
 
 - **[Ubuntu](docs/SETUP.md#1-set-up-ubuntu)** · Branchez le casque ici et mélangez le son local avec celui de Windows.

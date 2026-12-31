@@ -13,6 +13,14 @@ Ubuntu に接続したまま Windows と Linux の音声を一緒に聴けます
 
 <sub>画像は架空の機器を使用しています。パネルはシステムのテーマに従います。</sub>
 
+## 通話も音声入力も読み上げも、一つのヘッドセットで
+
+- **Windows で会議に参加する。** ヘッドセットは Ubuntu に接続したまま、**Listen on** で **Ubuntu** を選び、**Playback** をオンにします。会議アプリのマイクに **Line 1** を選び、**Ubuntu → Windows 11** と表示されたら **Microphone** をオンにします。
+
+- **音声で返信を書く（音声認識）。** Ubuntu ではヘッドセットのマイク、Windows では **Line 1**、[設定済みの Mac](docs/NATIVE.md) では **BlackHole 16ch**（実験機能）を選び、アプリの音声入力を開始します。マイクを共有できる相手は一度に1台です。
+
+- **文書を聴く（音声合成）。** アプリの読み上げ機能を使うと、Ubuntu と Windows の音声を同じヘッドセットで聴けます。Mac では **BlackHole 2ch** と **Advanced → Send to room** を使い、Ubuntu で **Listen here** をオンにします。マイクはオフのままで構いません。
+
 ## 再生先を選ぶ
 
 - **[Ubuntu](docs/SETUP.md#1-set-up-ubuntu)** · ヘッドセットを接続し、ローカル音声と Windows の音声をミックスします。

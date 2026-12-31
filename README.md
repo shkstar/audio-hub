@@ -13,6 +13,14 @@ Leave your headset paired with Ubuntu. Hear Windows apps alongside Linux audio a
 
 <sub>Screenshots use simulated devices. The panels follow your system theme.</sub>
 
+## One headset for calls, dictation and reading aloud
+
+- **Join a Windows call.** Leave the headset connected to Ubuntu. Set **Listen on** to **Ubuntu**, turn on **Playback** and choose **Line 1** as the meeting app’s microphone. Check **Ubuntu → Windows 11** before turning on **Microphone**. You can hear and speak through the same headset.
+
+- **Dictate a reply (speech to text).** Choose the headset mic directly on Ubuntu, **Line 1** on Windows or **BlackHole 16ch** on a [configured Mac](docs/NATIVE.md) (experimental). Start dictation in your app. Audio Hub shares the mic with one remote desktop at a time.
+
+- **Listen to a document (text to speech).** Use your app’s **Read aloud** feature. Hear Ubuntu and Windows through the same headphones. For Mac audio, use **BlackHole 2ch** and **Advanced → Send to room**, then **Listen here** on Ubuntu. Leave the mic off.
+
 ## Choose where you listen
 
 - **[Ubuntu](docs/SETUP.md#1-set-up-ubuntu)** · Pair the headset here and mix local sound with Windows playback.

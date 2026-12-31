@@ -13,6 +13,14 @@
 
 <sub>截图使用模拟设备。面板跟随系统主题。</sub>
 
+## 用同一副耳机通话、语音输入和听文章
+
+- **在 Windows 开会。** 耳机保持连接 Ubuntu，在 **Listen on** 选择 **Ubuntu**，开启 **Playback**。会议应用的麦克风选 **Line 1**，确认显示 **Ubuntu → Windows 11** 后开启 **Microphone**，就能用同一副耳机听和说。
+
+- **用语音回复消息（语音转文字）。** 在 Ubuntu 直接选耳机麦克风，Windows 选 **Line 1**，[已配置的 Mac](docs/NATIVE.md) 选 **BlackHole 16ch**（实验功能），再启动应用的语音输入。Audio Hub 一次只能将麦克风传给一台远程电脑。
+
+- **听文档朗读（文字转语音）。** 使用应用的朗读功能，同一副耳机就能听到 Ubuntu 和 Windows 的声音。要听 Mac 的朗读，使用 **BlackHole 2ch** 和 **Advanced → Send to room**，再在 Ubuntu 开启 **Listen here**。无需开启麦克风。
+
 ## 选择在哪里收听
 
 - **[Ubuntu](docs/SETUP.md#1-set-up-ubuntu)** · 连接耳机，混合本机和 Windows 的声音。

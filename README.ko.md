@@ -13,6 +13,14 @@
 
 <sub>화면은 가상 장치를 사용하며 시스템 테마를 따릅니다.</sub>
 
+## 헤드셋 하나로 통화하고 받아쓰고 문서 듣기
+
+- **Windows에서 회의에 참석하세요.** 헤드셋을 Ubuntu에 연결한 상태로 **Listen on** 에서 **Ubuntu** 를 선택하고 **Playback** 을 켭니다. 회의 앱의 마이크를 **Line 1** 로 설정한 뒤 **Ubuntu → Windows 11** 이 표시되면 **Microphone** 을 켭니다.
+
+- **말로 답장을 작성하세요(음성을 텍스트로 변환).** Ubuntu에서는 헤드셋 마이크를, Windows에서는 **Line 1** 을, [설정된 Mac](docs/NATIVE.md)에서는 **BlackHole 16ch** 를 선택합니다(실험 기능). 앱에서 받아쓰기를 시작하세요. 마이크는 한 번에 원격 컴퓨터 한 대와만 공유할 수 있습니다.
+
+- **문서를 들어 보세요(텍스트를 음성으로 변환).** 앱의 소리 내어 읽기 기능을 사용하면 Ubuntu와 Windows의 소리를 같은 헤드셋으로 들을 수 있습니다. Mac에서는 **BlackHole 2ch** 와 **Advanced → Send to room** 을 사용하고 Ubuntu에서 **Listen here** 를 켭니다. 마이크는 꺼 두세요.
+
 ## 재생 위치 선택
 
 - **[Ubuntu](docs/SETUP.md#1-set-up-ubuntu)** · 헤드셋을 연결하고 로컬 소리와 Windows 소리를 섞습니다.
