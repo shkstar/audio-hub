@@ -24,6 +24,7 @@ runtime = Path(os.environ["XDG_RUNTIME_DIR"])
 pref = local / "resume-receiver"
 off = local / "playback-off"
 choice = local / "headset-choice"
+win_server = local / "windows-server"
 unit = "audiohub-lan.service"
 bt = cfg["bt"]
 guard = "/usr/local/sbin/audiohub-guard"
@@ -529,7 +530,17 @@ def locked(cmd):
     ):
         release()
         g = snapshot()
-    if cmd.startswith("select:"):
+    if cmd in ("server:Windows", "server:Ubuntu"):
+        g = quiet_switch()
+        if routes(g) is None:
+            raise ValueError("Check existing playback links before switching server")
+        flag(off, True)
+        if routes(g):
+            link(g, s, False, False)
+        flag(win_server, cmd == "server:Windows")
+    elif cmd == "play-on" and win_server.exists():
+        raise ValueError("Windows is the listening server")
+    elif cmd.startswith("select:"):
         new = cmd.split(":", 1)[1]
         if new not in ("Auto", *dev):
             raise ValueError("Headset unavailable")
@@ -569,6 +580,7 @@ def locked(cmd):
         and s
         and cmd in ("status", "restore")
         and not off.exists()
+        and not win_server.exists()
         and routes(g) is not None
         and routes(g) != set(pairs(s))
         and not routes(g, True)
@@ -591,7 +603,8 @@ def locked(cmd):
         live=live,
         net=net,
         enabled=pref.exists(),
-        playback_requested=not off.exists(),
+        desktop_server="Windows" if win_server.exists() else "Ubuntu",
+        playback_requested=not off.exists() and not win_server.exists(),
         output=active,
         choice=want,
         devices=list(dev),

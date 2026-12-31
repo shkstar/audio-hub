@@ -1,16 +1,22 @@
 # Native Audio Hub preview
 
-The two desktop panels use their original Windows Tk and Ubuntu GTK widgets. Hub selection, playback and sharing are independent. The preview has its own session. The original panel still handles everyday playback and mic return.
+The native Windows and Ubuntu panels combine the established headset controls and optional multi-device mixing.
 
 ## Start the desktop app
 
-- Windows and Ubuntu have **Open Hub** in the original panel. The separate launchers are **Audio Hub Preview.cmd** on Windows and `python3 native/studio.py` on Ubuntu. The preview does not take over the installed mic or change audio defaults.
-- On Ubuntu keep the matching `studio.py`, `hub_audio.py`, `hub_room.py`, `presentation.py`, `hub_ui.py` and `receiver-panel.py` under `native/` in the project folder. Use the existing GTK and Pillow dependencies.
+- Start **Audio Hub.cmd** on Windows and `python3 scripts/receiver-panel.py` on Ubuntu. The previous Preview launchers are compatibility shortcuts.
+- Keep the matching Python modules under scripts on both computers. The existing SSH alias uses a copy of hub_room.py under native on Ubuntu. Use the existing GTK and Pillow dependencies.
 - On macOS open **Audio Hub Mac.command** from the extracted folder or run `python3 scripts/studio.py`. The app uses Python 3.11+, Tk and Pillow. The optional sounddevice package with PortAudio provides Core Audio playback. For sharing app audio the only accepted capture endpoint is BlackHole 2ch at 48 kHz. Route the source application to that device manually. No driver is required for the room controls, synthetic source or mixer. No Mac hardware has been tested.
 
-## Connection settings
+## Everyday controls
 
-Set **Room role** to Server on exactly one desktop and Client on the others. The role is remembered locally. Stop sharing and turn off Listen here before changing the room role. Reassigning the room starts a fresh session. Only the server must stay open. It does not have to mix or play audio.
+Windows and Ubuntu share one window per computer. Both launchers open it. **Connection** controls the desktop link. **Playback** sends Windows audio to the Ubuntu headset in the default configuration. **Microphone** sends the Ubuntu headset mic to Windows Line 1 independently of playback. Select Line 1 in the receiving Windows application. Never choose CABLE Output for a voice call.
+
+**Server** is a single shared choice. Changing it stops playback sharing and the mic. The other desktop becomes the client. With Windows selected, choose a local Windows output and turn Playback on to arm it. On Ubuntu start the application and press Playback to send the displayed app. Use Advanced to select among multiple applications. Physical reverse playback is experimental. The existing JackTrip link remains available for microphone return and control still uses the Ubuntu account.
+
+## Advanced multi-device controls
+
+Open **Advanced** on both desktops to use a separate mix. **Listen here** moves only that mix. **Audio source** chooses an application or a short diagnostic tone. **Send to room** sends that source, never the microphone. The normal Windows playback route is independent. The Mac app currently uses the multi-device controls only.
 
 The SSH direction stays independent of these roles. Windows reuses its existing verified alias and remote folder. Linux can either host a room or wait for an invitation as a client. To reverse the default setup, select Client on Linux and Server on Windows. The Windows host initiates SSH to the Linux client. No SSH service on Windows is needed.
 
@@ -26,9 +32,9 @@ Set remote to the project path under the SSH account's home directory. Use code 
 
 1. Switch **Mix here** on at either desktop. The selected computer combines the sources. Keep the chosen server open.
 2. On the listening desktop, choose a local **Output** and switch **Listen here** on. No device is selected automatically. Start with low headphone volume.
-3. On the source desktop choose **Test tone** and switch **Share audio** on. The generated signal lasts three seconds. No microphone is opened. Do not select real sources during a private call.
+3. On the source desktop choose **Test tone** and switch **Send to room** on. The generated signal lasts three seconds. No microphone is opened. Do not select real sources during a private call.
 4. To move either role, turn its switch on at the destination. The room stops source sharing on handover. Review the new route before sharing again.
-5. The window close button minimizes and releases local sharing. **Disconnect and exit** closes this preview. Closing the server ends the preview session for everyone.
+5. The window close button minimizes and releases local sharing. **Disconnect and exit** disconnects desktop audio and closes the local app. Closing the server ends the preview session for everyone.
 
 Windows can share the stereo 48 kHz virtual playback cable after the existing client releases it. The preview refuses to use it while JackTrip is running. It never switches system defaults. Ubuntu offers individual playback streams reported by PulseAudio compatibility services. Some PipeWire versions may not support per-stream monitoring. Keep private audio paused until isolation has been verified. Linux playback is not automatically muted at the source. Never feed an output back into its own input.
 

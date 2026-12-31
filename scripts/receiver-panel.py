@@ -32,7 +32,9 @@ class Panel(Gtk.ApplicationWindow):
         super().__init__(application=app, title=ui.TITLE)
         self.hub = hub
         self.rows, self.used = (hub.rows, hub.icons) if hub else (ui.ROWS, ui.ICONS)
-        self.switches = 4 if hub else 3
+        self.unified = hasattr(hub, "change_page")
+        self.switches = hub.switches if self.unified else (4 if hub else 3)
+        self.parts = []
         self.picks = []
         self.model = hub or ui.Presenter(controller or Controller(), False)
         self.previous = None
@@ -68,7 +70,8 @@ class Panel(Gtk.ApplicationWindow):
         top.add(Gtk.Image.new_from_pixbuf(self.picture("logo")))
         labels = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
         labels.add(self.label(ui.TITLE, "heading"))
-        labels.add(self.label(self.model.role, "small"))
+        self.role_label = self.label(self.model.role, "small")
+        labels.add(self.role_label)
         top.pack_start(labels, True, True, 0)
         self.status = self.label("", "small")
         top.add(self.status)
@@ -89,6 +92,7 @@ class Panel(Gtk.ApplicationWindow):
             row.set_margin_start(16)
             row.set_margin_end(12)
             group.add(row)
+            self.parts.append((divider if i else None, row))
             icon = Gtk.Image.new_from_pixbuf(self.picture(self.used[i], ui.DIM))
             row.add(icon)
             self.icons.append(icon)
@@ -133,22 +137,11 @@ class Panel(Gtk.ApplicationWindow):
         self.expand = self.button(self.disclose)
         self.expand.get_style_context().add_class("expand")
         footer.add(self.expand)
-        if not hub:
-            from pathlib import Path
-            import subprocess
-
-            base = Path(__file__).resolve().parent
-            studio = base.parent / "native" / "studio.py"
-            if not studio.is_file():
-                studio = base / "studio.py"
-            if studio.is_file():
-                launch = self.button(
-                    lambda _: subprocess.Popen([sys.executable, str(studio)])
-                )
-                launch.set_label("Open Hub")
-                launch.get_style_context().add_class("expand")
-                launch.set_margin_start(14)
-                footer.add(launch)
+        if self.unified:
+            self.more = self.button(self.change_page)
+            self.more.get_style_context().add_class("expand")
+            self.more.set_margin_start(10)
+            footer.add(self.more)
         self.quitbtn = self.button(lambda _: self.model.disconnect())
         self.quitbtn.set_label(ui.EXIT)
         footer.pack_end(self.quitbtn, False, False, 0)
@@ -194,6 +187,10 @@ class Panel(Gtk.ApplicationWindow):
         b.set_valign(Gtk.Align.CENTER)
         b.connect("clicked", handler)
         return b
+
+    def change_page(self, *args):
+        self.model.change_page()
+        self.tick()
 
     def disclose(self, *args):
         self.model.expanded = not self.model.expanded
@@ -261,6 +258,23 @@ class Panel(Gtk.ApplicationWindow):
             return False
         if self.previous == v:
             return True
+        if self.unified and (not self.previous or self.previous.advanced != v.advanced):
+            self.more.set_label("Back" if v.advanced else "Advanced")
+            self.role_label.set_text(v.role)
+            first = True
+            for i, (divider, row) in enumerate(self.parts):
+                visible = self.model.visible(i)
+                if divider:
+                    divider.set_no_show_all(True)
+                    divider.set_visible(visible and not first)
+                row.set_no_show_all(False)
+                if visible:
+                    row.show_all()
+                    first = False
+                else:
+                    row.hide()
+                    row.set_no_show_all(True)
+            self.resize(ui.WIDTH, 1)
         self.status.set_markup(
             f'<span foreground="{ui.tint(v.tone, self.dark)}"><b>●  {v.status}</b></span>'
         )
@@ -294,7 +308,9 @@ class Panel(Gtk.ApplicationWindow):
                 pick.set_active(choices.index(choice))
             pick.set_sensitive(enabled)
         self.sync = False
-        self.quitbtn.set_sensitive(bool(self.hub or v.actions[0]))
+        self.quitbtn.set_sensitive(
+            bool((self.hub and not self.unified) or v.actions[0])
+        )
         self.notice.set_text(v.notice)
         self.notice.set_visible(bool(v.notice))
         self.expand.set_label(v.disclosure)
@@ -306,7 +322,9 @@ class Panel(Gtk.ApplicationWindow):
 
 def activate(app):
     wins = app.get_windows()
-    win = wins[0] if wins else Panel(app)
+    from unified import Unified
+
+    win = wins[0] if wins else Panel(app, hub=Unified(Controller(), False))
     win.show_all()
     win.deiconify()
     win.present()

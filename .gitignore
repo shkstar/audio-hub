@@ -57,3 +57,5 @@
 !/Audio Hub Mac.command
 !/scripts/mac_audio.py
 !/tests/test_roles.py
+!/scripts/unified.py
+!/tests/test_unified.py

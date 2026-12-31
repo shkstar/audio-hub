@@ -1,2 +1,2 @@
 @echo off
-start "" pythonw.exe "%~dp0scripts\studio.py"
+start "" pythonw.exe "%~dp0scripts\panel.py"

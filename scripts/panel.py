@@ -74,14 +74,19 @@ def main():
         return
     root = tk.Tk()
     root.title(title)
-    build(root, Controller())
+    from unified import Unified
+
+    controller = Controller()
+    build(root, controller, hub=Unified(controller, True))
     root.mainloop()
 
 
 def build(root, controller, dark_preference=ui.windows_dark, hub=None):
     model = hub or ui.Presenter(controller, True)
     rows, icons_used = (hub.rows, hub.icons) if hub else (ui.ROWS, ui.ICONS)
-    switches = 4 if hub else 3
+    unified = hasattr(model, "change_page")
+    switches = model.switches if unified else (4 if hub else 3)
+    parts = []
     picks = []
     root.configure(bg=ui.BG)
     scale = max(1, round(root.winfo_fpixels("1i") / 96, 2))
@@ -171,7 +176,8 @@ def build(root, controller, dark_preference=ui.windows_dark, hub=None):
     status = label(top, "", 13, bold=True)
     status.pack(side="right")
     label(top, ui.TITLE, 20, bold=True).pack(fill="x")
-    label(top, model.role, 13, ui.DIM).pack(fill="x")
+    subtitle = label(top, model.role, 13, ui.DIM)
+    subtitle.pack(fill="x")
     group = tk.Frame(
         box, bg=ui.CARD, highlightthickness=1, highlightbackground=ui.BORDER
     )
@@ -185,15 +191,18 @@ def build(root, controller, dark_preference=ui.windows_dark, hub=None):
         refresh()
 
     for i, name in enumerate(rows):
-        if i:
-            tk.Frame(group, bg=ui.BORDER, height=1).pack(fill="x", padx=px(15))
+        divider = tk.Frame(group, bg=ui.BORDER, height=1)
+        if i and not unified:
+            divider.pack(fill="x", padx=px(15))
         row = tk.Frame(
             group,
             bg=ui.CARD,
             height=px(ui.ROW_HEIGHT),
             width=px(ui.WIDTH - 2 * ui.PADDING - 2),
         )
-        row.pack(fill="x")
+        parts.append((divider, row))
+        if not unified:
+            row.pack(fill="x")
         row.pack_propagate(False)
         icon = label(row, "", 1, image=picture(icons_used[i], ui.DIM))
         icon.pack(side="left", padx=(px(16), px(13)))
@@ -237,16 +246,15 @@ def build(root, controller, dark_preference=ui.windows_dark, hub=None):
 
     expand = flat(footer, details, font=font(14, True), fg=ui.BLUE)
     expand.pack(side="left")
-    if not hub and (rootdir / "studio.py").is_file():
-        import subprocess
+    if unified:
 
-        flat(
-            footer,
-            lambda: subprocess.Popen([sys.executable, str(rootdir / "studio.py")]),
-            text="Open Hub",
-            font=font(13, True),
-            fg=ui.BLUE,
-        ).pack(side="left", padx=px(14))
+        def change():
+            model.change_page()
+            refresh()
+
+        more = flat(footer, change, text="Advanced", font=font(13, True), fg=ui.BLUE)
+        more.pack(side="left", padx=px(8))
+
     quitbtn = flat(
         footer,
         model.disconnect,
@@ -355,6 +363,20 @@ def build(root, controller, dark_preference=ui.windows_dark, hub=None):
             root.destroy()
             return False
         if view != previous:
+            if unified and (not previous or view.advanced != previous.advanced):
+                for divider, row in parts:
+                    divider.pack_forget()
+                    row.pack_forget()
+                first = True
+                for i, (divider, row) in enumerate(parts):
+                    if model.visible(i):
+                        if not first:
+                            divider.pack(fill="x", padx=px(15))
+                        row.pack(fill="x")
+                        first = False
+                more.config(text="Back" if model.advanced else "Advanced")
+                subtitle.config(text=view.role)
+                root.after_idle(fit_window)
             if (
                 not previous
                 or view.expanded != previous.expanded
@@ -406,21 +428,28 @@ def build(root, controller, dark_preference=ui.windows_dark, hub=None):
                 diagnostic.pack(fill="x", pady=(px(10), 0))
             else:
                 diagnostic.pack_forget()
-            quitbtn.config(state="normal" if hub or view.actions[0] else "disabled")
-        if not hub and (view != previous or time.monotonic() - last_write > 5):
+            quitbtn.config(
+                state="normal"
+                if (hub and not unified) or view.actions[0]
+                else "disabled"
+            )
+        if (not hub or unified) and (
+            view != previous or time.monotonic() - last_write > 5
+        ):
+            current = view.primary if unified else view
             line = " | ".join(
                 [
                     str(os.getpid()),
-                    view.network,
-                    *view.values,
-                    view.choice,
-                    view.message,
+                    current.network,
+                    *current.values,
+                    current.choice,
+                    current.message,
                 ]
             )
             if (
                 not previous
-                or view.values != previous.values
-                or view.message != previous.message
+                or current.values != previous.values
+                or current.message != previous.message
                 or time.monotonic() - last_write > 5
             ):
                 try:

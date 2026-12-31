@@ -1,7 +1,6 @@
-"""Native Audio Hub preview, deliberately separate from the installed session."""
+"""Multi-device mixing controls for Audio Hub."""
 
 import os
-import runpy
 import sys
 import socket
 import time
@@ -387,47 +386,12 @@ def main():
         finally:
             model.disconnect()
     elif os.name == "nt":
-        import ctypes
-        import tkinter as tk
         import panel
 
-        ctypes.windll.user32.SetProcessDPIAware()
-        k = ctypes.windll.kernel32
-        k.CreateMutexW.restype = ctypes.c_void_p
-        mutex = k.CreateMutexW(None, False, r"Local\AudioHubNativePreview")
-        if mutex and k.GetLastError() == 183:
-            user = ctypes.windll.user32
-            user.FindWindowW.restype = ctypes.c_void_p
-            hwnd = user.FindWindowW(None, "Audio Hub · Preview")
-            if hwnd:
-                user.ShowWindow(ctypes.c_void_p(hwnd), 9)
-                user.SetForegroundWindow(ctypes.c_void_p(hwnd))
-            return
-        root = tk.Tk()
-        root.title("Audio Hub · Preview")
-        model = Desktop()
-        panel.build(root, model, hub=model)
-        try:
-            root.mainloop()
-        finally:
-            model.disconnect()
+        panel.main()
     else:
-        Panel = runpy.run_path(
-            str(HERE / "receiver-panel.py"), run_name="studio_panel"
-        )["Panel"]
-        from gi.repository import Gtk
-
-        def activate(app):
-            wins = app.get_windows()
-            win = wins[0] if wins else Panel(app, hub=Desktop())
-            win.set_title("Audio Hub · Preview")
-            win.show_all()
-            win.deiconify()
-            win.present()
-
-        app = Gtk.Application(application_id="local.audiohub.Studio")
-        app.connect("activate", activate)
-        app.run([sys.argv[0]])
+        folder = HERE if (HERE / "unified.py").exists() else HERE.parent / "scripts"
+        os.execv(sys.executable, [sys.executable, str(folder / "receiver-panel.py")])
 
 
 if __name__ == "__main__":
