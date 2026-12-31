@@ -318,6 +318,21 @@ def monitor():
     return "offline"
 
 
+def confirm_peer(totals, peers):
+    # Retry a short sampling stall once, but never trust a stale cached peer.
+    before = totals()
+    for delay in (0.16, 0.24):
+        time.sleep(delay)
+        after = totals()
+        active = [ip for ip in peers if after.get(ip, 0) - before.get(ip, 0) > 5]
+        if len(active) > 1:
+            return ""
+        if active:
+            return peers[active[0]] + "  " + active[0]
+        before = after
+    return ""
+
+
 def network():
     # Verify a new session against live counter deltas. Cache only for that monitor.
     cache = runtime / "audiohub-net-v3.json"
@@ -341,16 +356,7 @@ def network():
 
     label = ""
     try:
-        before = totals()
-        time.sleep(0.16)
-        after = totals()
-        candidates = [
-            name + "  " + ip
-            for ip, name in cfg["peers"].items()
-            if after.get(ip, 0) - before.get(ip, 0) > 5
-        ]
-        if len(candidates) == 1:
-            label = candidates[0]
+        label = confirm_peer(totals, cfg["peers"])
     except (OSError, sp.SubprocessError):
         pass
     cache.write_text(json.dumps([key, now, label]))
@@ -414,6 +420,17 @@ def locked(cmd):
             health = f"{total:,} packets   /   {lost} missing   /   {recovered} recovered\n{empty} empty observations   /   {trims} trims"
     except (OSError, ValueError, TypeError):
         pass
+    if health:
+        try:
+            stats=runtime / "audiohub-receive.stats"
+            pid,buf,protocol,total=stats.read_text().split()
+            if (read_marker(runtime / "audiohub-windows-peer")==pid+" connected"
+                    and 0<=time.time()-stats.stat().st_mtime<12):
+                low,high=map(int,buf.split("/"))
+                loss=int(protocol.split("/")[0])
+                health+=f"\nPlayback   /   {loss} lost   /   {low} underruns   /   {high} overflows"
+        except (OSError,ValueError):
+            pass
     live = state == "connected" and bool(net) and bool(health)
     if cmd == "disconnect":
         reporter.unlink(missing_ok=True)

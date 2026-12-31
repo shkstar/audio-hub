@@ -120,3 +120,15 @@ assert c.view()[0][1] == "SYNCING"
 c.events.put(("status", dict(d, sending=True)))
 assert c.view()[0][1] == "ON"
 print("PASS: sender acknowledgement")
+
+with patch.object(h.time, "sleep"):
+    peers = {"a": "Cable", "b": "Radio"}
+
+    def check(*counts):
+        return h.confirm_peer(iter(counts).__next__, peers)
+
+    assert check({}, {}, {"a": 20}) == "Cable  a"
+    assert check({}, {"a": 10, "b": 12}) == ""
+    assert check({}, {}, {}) == ""
+    assert check({}, {"b": 20}) == "Radio  b"
+print("PASS: delayed network verification, ambiguous peers and real outages")

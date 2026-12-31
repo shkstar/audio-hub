@@ -21,7 +21,7 @@ while true; do
     trap cleanup EXIT
     sudo -n "$guard" status >/dev/null
     start=$SECONDS
-    if pw-jack jacktrip -s -n 2 -D -z -J AudioHubWindows -r 2 --timeout 2>&1 | bash ./windows-receive.sh; then
+    if pw-jack jacktrip -s -n 2 -D -z -J AudioHubWindows -r 2 -q 7 -I 5 --timeout 2>&1 | bash ./windows-receive.sh; then
         rc=0
     else
         rc=${PIPESTATUS[0]}
