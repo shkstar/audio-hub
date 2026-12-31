@@ -71,8 +71,12 @@ def exchange(p, cmd):
 
 
 def gate_request(state):
-    if (state.get("enabled") and state.get("playback_requested")
-            and state.get("play")=="ON" and state.get("state") in ("connected","checking return")):
+    if (
+        state.get("enabled")
+        and state.get("playback_requested")
+        and state.get("play") == "ON"
+        and state.get("state") in ("connected", "checking return")
+    ):
         # Keep the existing timeout on an uncertain poll. Never authorize
         # a new stream or extend the lease without a verified live peer.
         return True if state.get("live") else None
@@ -86,8 +90,12 @@ def output_request(state):
     if state.get("live") and state.get("play") == "ON":
         return True
     # Older receivers lack the preference flag. Trust OFF only on a live peer.
-    if ("playback_requested" not in state and state.get("live")
-            and state.get("play") == "OFF" and state.get("output") != "Unavailable"):
+    if (
+        "playback_requested" not in state
+        and state.get("live")
+        and state.get("play") == "OFF"
+        and state.get("output") != "Unavailable"
+    ):
         return False
     return None
 
@@ -291,7 +299,8 @@ class Controller:
             if d[k] in ("ON", "PARTIAL"):
                 actions[i] = k + "-off"
             elif live and d[k] == "OFF" and d["output"] != "Unavailable":
-                actions[i] = k + "-on"
+                if k != "mic" or d.get("mic_available", True):
+                    actions[i] = k + "-on"
             if not live and values[i] == "ON":
                 values[i] = "LINKED"
         if live and "sending" in d and ((d["play"] == "ON") != bool(d["sending"])):

@@ -129,6 +129,8 @@ powershell.exe -NoProfile -File .\scripts\ReturnBridge.ps1 -CheckOnly
 
 ### 3. Check both directions
 
+Both panels discover connected Ubuntu stereo outputs identified as headphones or headsets. Auto prefers the Ubuntu default when eligible. Changing the selection turns off microphone sharing and leaves it off. A matching mono capture port is required for microphone return. Keep the configured device names for optimized call mode.
+
 1. Open both panels. Select **Auto** or the desired headset, then turn on **Connection**. Wait for **Connected** and check **Details** on both computers.
 2. With the mic off, play quiet Windows audio. Toggle playback from Ubuntu and then from Windows. Confirm that the sound follows both panels.
 3. Stop playback and select **Line 1** as a Windows app’s input. Turn on the microphone, confirm the prompt and check the app’s input meter. Switch the mic off again. Avoid enabling Windows device monitoring.

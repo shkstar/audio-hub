@@ -12,7 +12,7 @@ import time
 import uuid
 from pathlib import Path
 
-os.environ["LC_ALL"] = "C"
+os.environ["LC_ALL"] = "C.UTF-8"
 root = Path(__file__).resolve().parent
 local = root.parent / ".local"
 local.mkdir(mode=0o700, exist_ok=True)
@@ -58,20 +58,47 @@ def snapshot():
     return ins, outs, edges
 
 
+detected = {}
+
+
+def headset(sink):
+    name = sink.get("name", "")
+    props = sink.get("properties", {})
+    port = sink.get("active_port") or ""
+    if not name.startswith(("bluez_output.", "alsa_output.")):
+        return False
+    if (
+        name.startswith("alsa_output.")
+        and not name.startswith("alsa_output.usb-")
+        and "headphone" not in port
+        and "headset" not in port
+    ):
+        return False
+    tags = " ".join(
+        [port, props.get("device.form_factor", ""), props.get("device.icon_name", "")]
+    ).lower()
+    return any(tag in tags for tag in ("headset", "headphone", "earbud", "earphone"))
+
+
 def known(s):
-    return s == bt or (
-        usb.startswith("alsa_output.usb-")
-        and s.startswith(usb)
-        and s.endswith(".analog-stereo")
+    return (
+        s in detected
+        or s == bt
+        or (
+            usb.startswith("alsa_output.usb-")
+            and s.startswith(usb)
+            and s.endswith(".analog-stereo")
+        )
     )
 
 
 def source(s):
+    if s.startswith("bluez_output."):
+        return s.replace("bluez_output.", "bluez_input.", 1)
+    if not s.startswith("alsa_output.usb-"):
+        return "no-headset-mic"
     return (
-        bt.replace("bluez_output.", "bluez_input.")
-        if s == bt
-        else s.replace("alsa_output.", "alsa_input.").removesuffix(".analog-stereo")
-        + ".mono-fallback"
+        s.replace("alsa_output.", "alsa_input.", 1).rsplit(".", 1)[0] + ".mono-fallback"
     )
 
 
@@ -87,13 +114,46 @@ def pairs(s, m=False):
 
 
 def devices(g):
-    return {
-        (wireless if s == bt else wired): s
-        for a in sorted(g[0])
-        if a.endswith(":playback_FL")
-        and known(s := a.rsplit(":", 1)[0])
-        and s + ":playback_FR" in g[0]
-    }
+    # The control lock serializes alias updates across the two desktops.
+    sinks = json.loads(run("pactl", "-f", "json", "list", "sinks"))
+    detected.clear()
+    aliases = local / "headset-aliases.json"
+    try:
+        names = json.loads(aliases.read_text())
+    except (OSError, ValueError):
+        names = {}
+    result = {}
+    changed = False
+    for item in sinks:
+        s = item["name"]
+        if not all(s + ":playback_" + side in g[0] for side in ("FL", "FR")):
+            continue
+        if s == bt:
+            name = wireless
+        elif known(s):
+            name = wired
+        elif headset(item):
+            detected[s] = True
+            if s not in names:
+                label = " ".join((item.get("description") or "Headphones").split())[:48]
+                if not label or label == "(null)":
+                    label = "Headphones"
+                name = label
+                number = 1
+                while name in ("Auto", wired, wireless, *names.values()):
+                    number += 1
+                    name = f"{label} ({number})"
+                names[s] = name
+                changed = True
+            name = names[s]
+        else:
+            continue
+        result[name] = s
+    if changed:
+        tmp = aliases.with_suffix(".tmp")
+        tmp.write_text(json.dumps(names))
+        tmp.replace(aliases)
+    return result
 
 
 def pick(dev, want, default):
@@ -101,7 +161,7 @@ def pick(dev, want, default):
         return dev.get(want)
     if default in dev.values():
         return default
-    return dev.get(wired) or dev.get(wireless)
+    return dev.get(wired) or dev.get(wireless) or next(iter(dev.values()), None)
 
 
 def routes(g, m=False):
@@ -110,6 +170,7 @@ def routes(g, m=False):
         if m and b.startswith("AudioHubWindows:send_"):
             if not (
                 a == source(bt) + ":capture_MONO"
+                or any(a == source(x) + ":capture_MONO" for x in detected)
                 or (
                     a.startswith(usb.replace("alsa_output.", "alsa_input."))
                     and a.endswith(".mono-fallback:capture_MONO")
@@ -198,6 +259,14 @@ def stop_shared():
         time.sleep(0.08)
 
 
+def quiet_switch():
+    stop_shared()
+    g = snapshot()
+    if routes(g, True) != set() or lease.exists():
+        raise ValueError("Cannot verify microphone off. Switch cancelled.")
+    return g
+
+
 def start_live(g, s):
     global lease_id
     if routes(g, True) != set():
@@ -206,7 +275,7 @@ def start_live(g, s):
     if not session.endswith(" connected"):
         raise ValueError("Peer disconnected")
     try:
-        if s == bt:
+        if s.startswith("bluez_output."):
             # Request a real PipeWire input stream. All PCM goes directly to /dev/null.
             stream = sp.Popen(
                 [
@@ -220,7 +289,7 @@ def start_live(g, s):
                     "--format=s16le",
                     "--latency=512",
                     "--process-time=512",
-                    "--device=" + source(bt),
+                    "--device=" + source(s),
                     "--client-name=Audio Hub",
                     "--stream-name=Headset call mode",
                     "--property=media.role=Communication",
@@ -233,11 +302,11 @@ def start_live(g, s):
             for _ in range(28):
                 if stream.poll() != None:
                     raise ValueError("Call mode stream failed")
-                if swb():
+                if swb() if s == bt else source(s) + ":capture_MONO" in snapshot()[1]:
                     break
                 time.sleep(0.13)
             else:
-                raise ValueError("Bluetooth headset did not enter LC3-SWB")
+                raise ValueError("Headset call mode unavailable")
             time.sleep(0.35)
         if read_marker(runtime / "audiohub-windows-peer") != session or run(
             "pactl", "get-source-mute", source(s)
@@ -422,14 +491,16 @@ def locked(cmd):
         pass
     if health:
         try:
-            stats=runtime / "audiohub-receive.stats"
-            pid,buf,protocol,total=stats.read_text().split()
-            if (read_marker(runtime / "audiohub-windows-peer")==pid+" connected"
-                    and 0<=time.time()-stats.stat().st_mtime<12):
-                low,high=map(int,buf.split("/"))
-                loss=int(protocol.split("/")[0])
-                health+=f"\nPlayback   /   {loss} lost   /   {low} underruns   /   {high} overflows"
-        except (OSError,ValueError):
+            stats = runtime / "audiohub-receive.stats"
+            pid, buf, protocol, total = stats.read_text().split()
+            if (
+                read_marker(runtime / "audiohub-windows-peer") == pid + " connected"
+                and 0 <= time.time() - stats.stat().st_mtime < 12
+            ):
+                low, high = map(int, buf.split("/"))
+                loss = int(protocol.split("/")[0])
+                health += f"\nPlayback   /   {loss} lost   /   {low} underruns   /   {high} overflows"
+        except (OSError, ValueError):
             pass
     live = state == "connected" and bool(net) and bool(health)
     if cmd == "disconnect":
@@ -443,6 +514,8 @@ def locked(cmd):
     want = get_choice()
     default = run("pactl", "get-default-sink")
     s = pick(dev, want, default)
+    if lease.exists() and (not s or routes(g, True) != set(pairs(s, True))):
+        g = quiet_switch()
     if held and (
         not s
         or state != "connected"
@@ -455,9 +528,13 @@ def locked(cmd):
         new = cmd.split(":", 1)[1]
         if new not in ("Auto", *dev):
             raise ValueError("Headset unavailable")
-        if routes(g, True) != set():
-            raise ValueError("Switch microphone off before changing headset")
-        target = pick(dev, new, default)
+        g = quiet_switch()
+        dev = devices(g)
+        target = pick(dev, new, run("pactl", "get-default-sink"))
+        if new != "Auto" and not target:
+            raise ValueError("Headset disconnected")
+        if routes(g) is None:
+            raise ValueError("Check existing playback links")
         if routes(g):
             link(g, target, False, True)
         choice.write_text(new)
@@ -518,6 +595,7 @@ def locked(cmd):
         choice=want,
         devices=list(dev),
         play=status_for(routes(g), s, False),
+        mic_available=bool(s and source(s) + ":capture_MONO" in g[1]),
         mic=mic_state,
         error="",
     )

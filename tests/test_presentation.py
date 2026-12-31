@@ -71,7 +71,7 @@ class PanelTests(unittest.TestCase):
 
     def test_live(self):
         v = self.show(mic="ON")
-        self.assertFalse(v.selectable)
+        self.assertTrue(v.selectable)
         self.assertEqual(v.switch(2)[0], "Live")
         self.p.toggle(2, None)
         self.assertEqual(self.c.commands.get_nowait(), "mic-off")

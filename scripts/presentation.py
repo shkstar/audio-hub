@@ -216,7 +216,7 @@ class Presenter:
         if not notice and v[2] in ("OTHER", "PARTIAL", "LINKED"):
             notice = "Check microphone routing before sharing audio."
         if not notice and v[2] == "ON":
-            notice = "Microphone live. Switch it off before changing headsets."
+            notice = "Microphone live. Changing headsets turns it off."
         if not notice and output == "Unavailable":
             notice = "No matching headset. Check the device or choose Auto."
         if not notice and v[1] == "SYNCING":
@@ -240,7 +240,7 @@ class Presenter:
             tuple(a),
             w,
             options,
-            bool(a[0] and v[2] == "OFF" and (dev or w != "Auto")),
+            bool(a[0] and v[2] in ("ON", "OFF", "PARTIAL") and (dev or w != "Auto")),
             notice,
             detail + "\n\n" + HINT,
             net,
