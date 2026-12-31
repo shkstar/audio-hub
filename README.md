@@ -79,7 +79,7 @@ Open Audio Hub on both desktops. Either panel can start or stop the connection w
 | Playback | Links the headset and permits Windows audio. OFF unlinks it and replaces the outgoing PCM with silence after synchronization. The connection stays open. |
 | Microphone | On Windows, one click shares the headset mic with Line 1. Linux asks for confirmation. Changing headsets stops sharing. |
 | Headset | Choose a detected headset on either desktop. Auto prefers the Linux default when eligible. |
-| Close window | Minimizes the panel and releases any mic session opened by that panel. Playback continues. |
+| Close window | Windows hides the panel in the system tray. Click its icon to reopen or right-click and choose **Exit** to disconnect and quit. Linux minimizes the window. Closing releases the mic opened here and keeps playback running. |
 | Disconnect and exit | Stops the shared audio session and exits that panel after shutdown checks. The other panel stays available. |
 
 **Wait for OFF before playing private content.** The controls poll periodically. SYNCING means the sender has yet to confirm the playback change. CHECKING or LINKED means the path is unverified. Disconnect for a full stop. A good packet count alone cannot guarantee intelligible speech.

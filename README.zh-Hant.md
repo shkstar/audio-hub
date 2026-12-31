@@ -78,7 +78,7 @@ flowchart LR
 | Playback | 連接耳機並允許 Windows 音訊。OFF 會取消連接，並在同步後以靜音取代傳出的 PCM。連接會保持開啟。 |
 | Microphone | 在 Windows 按一下即可將麥克風聲音傳送至 Line 1。Linux 會先要求確認。切換耳機會停止共享。 |
 | Headset | 兩端都能選擇偵測到的耳機。Auto 優先使用符合條件的 Linux 預設輸出。 |
-| Close window | 最小化面板並釋放該面板開啟的任何麥克風工作階段。播放會繼續。 |
+| Close window | Windows 會將視窗收至系統匣。按一下圖示可還原，按右鍵選 **Exit** 可斷線並退出。Linux 會縮小視窗。播放繼續，從該視窗開啟的咪高峰會關閉。 |
 | Disconnect and exit | 停止共用音訊工作階段，並在關閉檢查後退出該面板。另一個面板仍會保持可用。 |
 
 **在播放私密內容前，請等待 OFF。** 控制項會定期輪詢。SYNCING 表示傳送者尚未確認播放變更。CHECKING 或 LINKED 表示路徑未經驗證。若要完全停止，請斷開連接。良好的封包計數本身不能保證語音清晰可懂。

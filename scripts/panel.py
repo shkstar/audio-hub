@@ -51,6 +51,9 @@ def cli(cmd):
 
 
 def main():
+    import win_tray
+
+    win_tray.identify()
     win = ctypes.windll.user32
     win.SetProcessDPIAware()
     win.FindWindowW.restype = ctypes.c_void_p
@@ -64,6 +67,8 @@ def main():
         if k.GetLastError() != 183:
             break
         k.CloseHandle(ctypes.c_void_p(mutex))
+        if win_tray.restore_existing():
+            return
         hwnd = win.FindWindowW(None, title)
         if hwnd:
             win.ShowWindow(hwnd, 9)
@@ -77,11 +82,18 @@ def main():
     from unified import Unified
 
     controller = Controller()
-    build(root, controller, hub=Unified(controller, True))
-    root.mainloop()
+    build(root, controller, hub=Unified(controller, True), notification=win_tray.Tray)
+    try:
+        root.mainloop()
+    finally:
+        if root.tray:
+            root.tray.close()
+        k.CloseHandle(ctypes.c_void_p(mutex))
 
 
-def build(root, controller, dark_preference=ui.windows_dark, hub=None):
+def build(
+    root, controller, dark_preference=ui.windows_dark, hub=None, notification=None
+):
     model = hub or ui.Presenter(controller, True)
     rows, icons_used = (hub.rows, hub.icons) if hub else (ui.ROWS, ui.ICONS)
     unified = hasattr(model, "change_page")
@@ -255,9 +267,46 @@ def build(root, controller, dark_preference=ui.windows_dark, hub=None):
         more = flat(footer, change, text="Advanced", font=font(13, True), fg=ui.BLUE)
         more.pack(side="left", padx=px(8))
 
+    # Both exit paths ask the existing controller to stop its managed session.
+    # An in-flight poll can briefly disable the controls. Retry without silently
+    # discarding a tray click, and surface any unconfirmed stop in the panel.
+    exit_pending = False
+
+    def request_exit():
+        nonlocal exit_pending
+        if not unified or not notification:
+            model.disconnect()
+            return
+        if exit_pending or model.primary.deadline is not None:
+            return
+        exit_pending = True
+        until = time.monotonic() + 7
+
+        def try_stop():
+            nonlocal exit_pending
+            if model.primary.deadline is not None:
+                exit_pending = False
+                return
+            if model.primary.current and model.primary.current.actions[0]:
+                model.disconnect()
+                if model.primary.deadline is not None:
+                    exit_pending = False
+                    return
+            if time.monotonic() < until:
+                root.after(250, try_stop)
+                return
+            exit_pending = False
+            model.primary.problem = (
+                "Cannot confirm disconnect. Check the connection and retry."
+            )
+            if root.tray:
+                root.tray.show()
+
+        try_stop()
+
     quitbtn = flat(
         footer,
-        model.disconnect,
+        request_exit,
         text=ui.EXIT,
         font=font(13),
         fg=ui.DIM,
@@ -358,10 +407,13 @@ def build(root, controller, dark_preference=ui.windows_dark, hub=None):
                 dark = mode
                 paint(dark)
                 previous = None
+        stopping = unified and model.primary.deadline is not None
         view = model.update()
         if view is None:
             root.destroy()
             return False
+        if stopping and model.primary.deadline is None and root.tray:
+            root.tray.show()
         if view != previous:
             if unified and (not previous or view.advanced != previous.advanced):
                 for divider, row in parts:
@@ -460,16 +512,36 @@ def build(root, controller, dark_preference=ui.windows_dark, hub=None):
         previous = view
         return True
 
+    timer = None
+
     def tick():
+        nonlocal timer
+        timer = None
         if refresh():
             if root.state() == "normal" and root.winfo_height() < px(400):
                 root.after_idle(fit_window)
-            root.after(ui.TICK_MS, tick)
+            timer = root.after(ui.TICK_MS, tick)
+
+    def cancel_tick(event):
+        if event.widget is root and timer is not None:
+            root.after_cancel(timer)
+
+    root.bind("<Destroy>", cancel_tick, add="+")
 
     def minimize():
         model.minimize()
-        root.iconify()
+        if root.tray:
+            root.tray.hide()
+        else:
+            root.iconify()
 
+    root.tray = None
+    if notification:
+        try:
+            root.tray = notification(root, request_exit)
+        except OSError:
+            # When Explorer is unavailable, preserve taskbar access.
+            root.tray = None
     root.protocol("WM_DELETE_WINDOW", minimize)
     controller.begin()
     tick()

@@ -78,7 +78,7 @@ Ouvrez Audio Hub sur les deux bureaux. Chaque panneau peut démarrer ou arrêter
 | Playback | Relie le casque et autorise l’audio Windows. OFF le dissocie et remplace le PCM sortant par du silence après synchronisation. La connexion reste ouverte. |
 | Microphone | Sous Windows, un clic partage le micro avec Line 1. Linux demande confirmation. Changer de casque coupe le partage. |
 | Headset | Choisissez un casque détecté depuis l’un des deux postes. Auto privilégie la sortie Linux par défaut si elle est compatible. |
-| Close window | Réduit le panneau et libère toute session micro ouverte par ce panneau. La lecture continue. |
+| Close window | Sous Windows, cliquez sur l’icône de la zone de notification pour rouvrir le panneau masqué. Un clic droit puis **Exit** déconnecte et quitte. Linux réduit la fenêtre. La lecture continue et le micro activé ici est libéré. |
 | Disconnect and exit | Arrête la session audio partagée et ferme ce panneau après les vérifications d’arrêt. L’autre panneau reste disponible. |
 
 **Attendez OFF avant de lire du contenu privé.** Les contrôles interrogent périodiquement l’état. SYNCING signifie que l’émetteur n’a pas encore confirmé la modification de lecture. CHECKING ou LINKED signifie que le chemin n’est pas vérifié. Déconnectez-vous pour arrêter complètement. Un nombre élevé de paquets ne garantit pas à lui seul une parole intelligible.

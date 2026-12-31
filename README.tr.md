@@ -78,7 +78,7 @@ Bunlar bu kurulumda kullanılan bileşenlerdir. Alternatifler tasarım öneriler
 | Playback | Kulaklığı bağlar ve Windows sesine izin verir. OFF bağlantıyı kaldırır ve eşitlemeden sonra çıkan PCM’i sessizliğe dönüştürür. Bağlantı açık kalır. |
 | Microphone | Windows’ta tek tıklamayla mikrofon Line 1 ile paylaşılır. Linux onay ister. Kulaklık değişince paylaşım durur. |
 | Headset | Algılanan kulaklığı iki bilgisayardan da seçebilirsiniz. Auto, uygun olduğunda Linux varsayılanını tercih eder. |
-| Close window | Paneli küçültür ve o panel tarafından açılan mikrofon oturumunu bırakır. Oynatma devam eder. |
+| Close window | Windows pencereyi sistem tepsisine gizler. Geri açmak için simgeye tıklayın. Bağlantıyı kesip çıkmak için sağ tıklayıp **Exit** seçin. Linux pencereyi küçültür. Oynatma sürer ve bu pencerede açılan mikrofon kapanır. |
 | Disconnect and exit | Paylaşılan ses oturumunu durdurur ve kapatma kontrollerinden sonra panelden çıkar. Diğer panel kullanılabilir durumda kalır. |
 
 **Özel içerik çalmadan önce OFF olmasını bekleyin.** Kontroller düzenli olarak sorgulanır. SYNCING, göndericinin oynatma değişikliğini henüz doğrulamadığı anlamına gelir. CHECKING veya LINKED yolu doğrulanmadığını gösterir. Tamamen durdurmak için bağlantıyı kesin. Yüksek paket sayısı tek başına sesi anlaşılır kılmaz.

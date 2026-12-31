@@ -34,7 +34,7 @@ Set remote to the project path under the SSH account's home directory. Use code 
 2. On the listening desktop, choose a local **Output** and switch **Listen here** on. No device is selected automatically. Start with low headphone volume.
 3. On the source desktop choose **Test tone** and switch **Send to room** on. The generated signal lasts three seconds. No microphone is opened. Do not select real sources during a private call.
 4. To move either role, turn its switch on at the destination. The room stops source sharing on handover. Review the new route before sharing again.
-5. The window close button minimizes and releases local sharing. **Disconnect and exit** disconnects desktop audio and closes the local app. Closing the server ends the preview session for everyone.
+5. On Windows, closing hides the window in the system tray and releases the mic opened here. Normal headset playback continues. Click the icon or reopen the launcher to restore the window. Right-click the tray icon and choose **Exit** to disconnect and quit. Other desktops minimize on close. **Disconnect and exit** disconnects desktop audio and closes the local app. Closing the server ends the preview session for everyone.
 
 Windows can share the stereo 48 kHz virtual playback cable after the existing client releases it. The preview refuses to use it while JackTrip is running. It never switches system defaults. Ubuntu offers individual playback streams reported by PulseAudio compatibility services. Some PipeWire versions may not support per-stream monitoring. Keep private audio paused until isolation has been verified. Linux playback is not automatically muted at the source. Never feed an output back into its own input.
 

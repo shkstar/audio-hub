@@ -78,7 +78,7 @@ Abre Audio Hub en ambos equipos. Cualquiera de los paneles puede iniciar o deten
 | Playback | Conecta los auriculares y permite el audio de Windows. OFF desconecta la ruta y sustituye el PCM saliente por silencio después de la sincronización. La conexión permanece abierta. |
 | Microphone | En Windows, un clic comparte el micrófono con Line 1. Linux pide confirmación. Cambiar de auriculares detiene el envío. |
 | Headset | Elige los auriculares detectados desde cualquiera de los equipos. Auto prioriza la salida predeterminada de Linux si es compatible. |
-| Close window | Minimiza el panel y libera cualquier sesión de micrófono abierta por ese panel. La reproducción continúa. |
+| Close window | Windows oculta el panel en la bandeja del sistema. Pulsa el icono para restaurarlo o haz clic derecho y elige **Exit** para desconectar y salir. Linux minimiza la ventana. La reproducción continúa y se libera el micrófono activado aquí. |
 | Disconnect and exit | Detiene la sesión de audio compartida y sale de ese panel después de comprobar el cierre. El otro panel permanece disponible. |
 
 **Espera a OFF antes de reproducir contenido privado.** Los controles se consultan periódicamente. SYNCING significa que el remitente aún no ha confirmado el cambio de reproducción. CHECKING o LINKED significa que la ruta no está verificada. Desconecta para detenerlo completamente. Una buena cifra de paquetes no garantiza por sí sola que el habla sea inteligible.

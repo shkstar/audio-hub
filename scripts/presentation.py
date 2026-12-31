@@ -259,7 +259,13 @@ class Presenter:
             options,
             bool(a[0] and v[2] in ("ON", "OFF", "PARTIAL") and (dev or w != "Auto")),
             notice,
-            detail + "\n\n" + HINT,
+            detail
+            + "\n\n"
+            + (
+                "Close to the system tray. Click the icon to reopen or right-click for Exit. Closing releases the mic opened here."
+                if self.windows
+                else HINT
+            ),
             net,
             note,
             self.expanded,
