@@ -28,9 +28,13 @@ CSS = f"""
 
 
 class Panel(Gtk.ApplicationWindow):
-    def __init__(self, app, controller=None, dark_preference=None):
+    def __init__(self, app, controller=None, dark_preference=None, hub=None):
         super().__init__(application=app, title=ui.TITLE)
-        self.model = ui.Presenter(controller or Controller(), False)
+        self.hub = hub
+        self.rows, self.used = (hub.rows, hub.icons) if hub else (ui.ROWS, ui.ICONS)
+        self.switches = 4 if hub else 3
+        self.picks = []
+        self.model = hub or ui.Presenter(controller or Controller(), False)
         self.previous = None
         self.images = {}
         self.sync = True
@@ -74,7 +78,7 @@ class Panel(Gtk.ApplicationWindow):
         self.controls = []
         self.sub = []
         self.icons = []
-        for i, name in enumerate(ui.ROWS):
+        for i, name in enumerate(self.rows):
             if i:
                 divider = Gtk.Separator(orientation=Gtk.Orientation.HORIZONTAL)
                 divider.set_margin_start(15)
@@ -85,7 +89,7 @@ class Panel(Gtk.ApplicationWindow):
             row.set_margin_start(16)
             row.set_margin_end(12)
             group.add(row)
-            icon = Gtk.Image.new_from_pixbuf(self.picture(ui.ICONS[i], ui.DIM))
+            icon = Gtk.Image.new_from_pixbuf(self.picture(self.used[i], ui.DIM))
             row.add(icon)
             self.icons.append(icon)
             labels = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
@@ -99,7 +103,7 @@ class Panel(Gtk.ApplicationWindow):
             labels.add(subtitle)
             self.sub.append(subtitle)
             row.pack_start(labels, True, True, 0)
-            if i < 3:
+            if i < self.switches:
                 b = self.button(lambda _, i=i: self.action(i))
                 b.get_accessible().set_name(name)
                 content = Gtk.Box(spacing=10)
@@ -118,6 +122,7 @@ class Panel(Gtk.ApplicationWindow):
                 for cell in self.pick.get_cells():
                     cell.set_property("ellipsize", Pango.EllipsizeMode.END)
                     cell.set_property("max-width-chars", 13)
+                self.picks.append(self.pick)
                 self.pick.connect("changed", self.choose)
                 row.add(self.pick)
         self.notice = self.paragraph(outer)
@@ -202,7 +207,10 @@ class Panel(Gtk.ApplicationWindow):
 
     def choose(self, b):
         if not self.sync:
-            self.model.choose(b.get_active_text())
+            if self.hub:
+                self.hub.choose_at(self.picks.index(b), b.get_active_text())
+            else:
+                self.model.choose(b.get_active_text())
 
     def update_theme(self):
         settings = Gtk.Settings.get_default()
@@ -224,7 +232,10 @@ class Panel(Gtk.ApplicationWindow):
                 css = css.replace(light, dark)
         self.css.load_from_data(css.encode())
         self.previous = None
-        self.icons[3].set_from_pixbuf(self.picture(ui.ICONS[3], ui.tint(ui.DIM, mode)))
+        for i in range(self.switches, len(self.rows)):
+            self.icons[i].set_from_pixbuf(
+                self.picture(self.used[i], ui.tint(ui.DIM, mode))
+            )
 
     def tick(self):
         self.update_theme()
@@ -244,23 +255,30 @@ class Panel(Gtk.ApplicationWindow):
             text.set_markup(
                 f'<span foreground="{fg}"><b>{GLib.markup_escape_text(state)}</b></span>'
             )
-            b.get_accessible().set_name(ui.ROWS[i] + " " + state)
+            b.get_accessible().set_name(self.rows[i] + " " + state)
             b.set_sensitive(bool(v.actions[i]))
             pic.set_from_pixbuf(self.picture(image, color))
-            self.icons[i].set_from_pixbuf(self.picture(ui.ICONS[i], fg))
+            self.icons[i].set_from_pixbuf(self.picture(self.used[i], fg))
         for label, desc in zip(self.sub, v.subtitles):
             label.set_text(desc)
             label.set_tooltip_text(desc)
         self.sync = True
-        if not self.previous or self.previous.choices != v.choices:
-            self.pick.remove_all()
-            for item in v.choices:
-                self.pick.append_text(item)
-        if not self.model.c.busy:
-            self.pick.set_active(v.choices.index(v.choice))
-        self.pick.set_sensitive(v.selectable)
+        for j, pick in enumerate(self.picks):
+            choices, choice, enabled = (
+                self.hub.selectors[j]
+                if self.hub
+                else (v.choices, v.choice, v.selectable)
+            )
+            if getattr(pick, "items", None) != tuple(choices):
+                pick.remove_all()
+                for item in choices:
+                    pick.append_text(item)
+                pick.items = tuple(choices)
+            if not self.model.c.busy:
+                pick.set_active(choices.index(choice))
+            pick.set_sensitive(enabled)
         self.sync = False
-        self.quitbtn.set_sensitive(bool(v.actions[0]))
+        self.quitbtn.set_sensitive(bool(self.hub or v.actions[0]))
         self.notice.set_text(v.notice)
         self.notice.set_visible(bool(v.notice))
         self.expand.set_label(v.disclosure)

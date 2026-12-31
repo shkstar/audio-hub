@@ -105,6 +105,17 @@ def artwork(name, color=BLUE, scale=1.0):
         rect((0, 0, 44, 26), 13, color)
         x = 21 if name == "switch-on" else 3
         rect((x, 3, x + 20, 23), 10, CARD)
+    elif name == "mix":
+        for x, y in [(5, 8), (12, 16), (19, 10)]:
+            line((x, 4), (x, 20))
+            rect((x - 3, y - 2, x + 3, y + 2), 2, color)
+    elif name == "share":
+        line((4, 14), (4, 20), (20, 20), (20, 14))
+        line((12, 15), (12, 3))
+        line((6, 9), (12, 3), (18, 9))
+    elif name == "audio":
+        for x, half in [(4, 3), (8, 7), (12, 5), (16, 9), (20, 3)]:
+            line((x, 12 - half), (x, 12 + half))
     elif name == "link":
         arc(7, 12, 5, 90, 270)
         arc(17, 12, 5, -90, 90)

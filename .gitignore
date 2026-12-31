@@ -43,3 +43,14 @@
 !/README.es.md
 !/assets/
 !/assets/buy-me-some-token.svg
+!/Audio Hub Preview.cmd
+!/scripts/NativeAudio.cs
+!/scripts/NativeAudio.ps1
+!/scripts/hub_audio.py
+!/scripts/hub_room.py
+!/scripts/studio.py
+!/tests/test_pair.py
+!/tests/test_studio.py
+!/tests/preview_studio.py
+!/docs/NATIVE.md
+!/tests/test_native_controls.py

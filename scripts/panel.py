@@ -77,8 +77,11 @@ def main():
     root.mainloop()
 
 
-def build(root, controller, dark_preference=ui.windows_dark):
-    model = ui.Presenter(controller, True)
+def build(root, controller, dark_preference=ui.windows_dark, hub=None):
+    model = hub or ui.Presenter(controller, True)
+    rows, icons_used = (hub.rows, hub.icons) if hub else (ui.ROWS, ui.ICONS)
+    switches = 4 if hub else 3
+    picks = []
     root.configure(bg=ui.BG)
     scale = max(1, round(root.winfo_fpixels("1i") / 96, 2))
 
@@ -138,16 +141,23 @@ def build(root, controller, dark_preference=ui.windows_dark):
     root.iconphoto(True, picture("logo"))
     root.minsize(px(ui.WIDTH), px(415))
     root.resizable(True, True)
+
     def fit_window():
-        if root.state()!="normal":return
-        height=max(px(415),box.winfo_reqheight())
-        root.minsize(px(ui.WIDTH),height)
-        if root.winfo_height()<height or root.winfo_height()==getattr(fit_window,"previous",0):
-            root.geometry(f"{max(px(ui.WIDTH),root.winfo_width())}x{height}")
-        fit_window.previous=height
+        if root.state() != "normal":
+            return
+        height = max(px(415), box.winfo_reqheight())
+        root.minsize(px(ui.WIDTH), height)
+        if root.winfo_height() < height or root.winfo_height() == getattr(
+            fit_window, "previous", 0
+        ):
+            root.geometry(f"{max(px(ui.WIDTH), root.winfo_width())}x{height}")
+        fit_window.previous = height
+
     def restored(event):
-        if event.widget==root:root.after_idle(fit_window)
-    root.bind("<Map>",restored)
+        if event.widget == root:
+            root.after_idle(fit_window)
+
+    root.bind("<Map>", restored)
     box = tk.Frame(root, bg=ui.BG, padx=px(ui.PADDING), pady=px(16))
     box.pack(fill="both", expand=True)
     top = tk.Frame(box, bg=ui.BG)
@@ -169,7 +179,7 @@ def build(root, controller, dark_preference=ui.windows_dark):
         model.toggle(i)
         refresh()
 
-    for i, name in enumerate(ui.ROWS):
+    for i, name in enumerate(rows):
         if i:
             tk.Frame(group, bg=ui.BORDER, height=1).pack(fill="x", padx=px(15))
         row = tk.Frame(
@@ -180,10 +190,10 @@ def build(root, controller, dark_preference=ui.windows_dark):
         )
         row.pack(fill="x")
         row.pack_propagate(False)
-        icon = label(row, "", 1, image=picture(ui.ICONS[i], ui.DIM))
+        icon = label(row, "", 1, image=picture(icons_used[i], ui.DIM))
         icon.pack(side="left", padx=(px(16), px(13)))
         icons.append(icon)
-        if i < 3:
+        if i < switches:
             switch = flat(
                 row,
                 lambda i=i: toggle(i),
@@ -197,7 +207,15 @@ def build(root, controller, dark_preference=ui.windows_dark):
         else:
             pick = ttk.Combobox(row, state="readonly", width=12, font=font(14))
             pick.pack(side="right", padx=(px(6), px(16)), ipady=px(3))
-            pick.bind("<<ComboboxSelected>>", lambda e: model.choose(pick.get()))
+            picks.append(pick)
+            pick.bind(
+                "<<ComboboxSelected>>",
+                lambda e, j=i - switches: (
+                    hub.choose_at(j, e.widget.get())
+                    if hub
+                    else model.choose(e.widget.get())
+                ),
+            )
         texts = tk.Frame(row, bg=ui.CARD)
         texts.pack(side="left", fill="x", expand=True)
         label(texts, name, 15, bold=True).pack(fill="x")
@@ -250,7 +268,8 @@ def build(root, controller, dark_preference=ui.windows_dark):
     def paint(dark):
         for widget, prop, value in colors:
             widget.configure(**{prop: ui.tint(value, dark)})
-        icons[3].config(image=picture(ui.ICONS[3], ui.tint(ui.DIM, dark)))
+        for i in range(switches, len(rows)):
+            icons[i].config(image=picture(icons_used[i], ui.tint(ui.DIM, dark)))
         bg = ui.tint(ui.BG, dark)
         ink = ui.tint(ui.INK, dark)
         line = ui.tint(ui.BORDER, dark)
@@ -319,7 +338,11 @@ def build(root, controller, dark_preference=ui.windows_dark):
             root.destroy()
             return False
         if view != previous:
-            if not previous or view.expanded!=previous.expanded or view.notice!=previous.notice:
+            if (
+                not previous
+                or view.expanded != previous.expanded
+                or view.notice != previous.notice
+            ):
                 root.after_idle(fit_window)
             status.config(text="●  " + view.status, fg=ui.tint(view.tone, dark))
             for i, b in enumerate(buttons):
@@ -330,24 +353,31 @@ def build(root, controller, dark_preference=ui.windows_dark):
                     text=state + "   ",
                     image=picture(image, color),
                     fg=ui.tint(ui.DIM, dark) if image == "switch-off" else color,
-                    state="normal" if enabled else "disabled",
+                    state="normal" if enabled or hub else "disabled",
+                    takefocus=enabled,
                     disabledforeground=ui.tint(ui.DIM, dark),
                     cursor="hand2" if enabled else "arrow",
                 )
                 icons[i].config(
                     image=picture(
-                        ui.ICONS[i],
+                        icons_used[i],
                         color if image == "switch-on" else ui.tint(ui.DIM, dark),
                     )
                 )
             for i, item in enumerate(sub):
                 if not previous or view.subtitles[i] != previous.subtitles[i]:
-                    fit(item, view.subtitles[i], px(180 if i == 3 else 205))
-            if not previous or view.choices != previous.choices:
-                pick["values"] = view.choices
-            if not controller.busy and pick.get() != view.choice:
-                pick.set(view.choice)
-            pick.config(state="readonly" if view.selectable else "disabled")
+                    fit(item, view.subtitles[i], px(180 if i >= switches else 205))
+            for j, box_pick in enumerate(picks):
+                choices, choice, enabled = (
+                    hub.selectors[j]
+                    if hub
+                    else (view.choices, view.choice, view.selectable)
+                )
+                if tuple(box_pick["values"]) != tuple(choices):
+                    box_pick["values"] = choices
+                if not controller.busy and box_pick.get() != choice:
+                    box_pick.set(choice)
+                box_pick.config(state="readonly" if enabled else "disabled")
             notice.config(text=view.notice)
             if view.notice:
                 notice.pack(before=footer, fill="x", pady=(px(10), 0))
@@ -359,8 +389,8 @@ def build(root, controller, dark_preference=ui.windows_dark):
                 diagnostic.pack(fill="x", pady=(px(10), 0))
             else:
                 diagnostic.pack_forget()
-            quitbtn.config(state="normal" if view.actions[0] else "disabled")
-        if view != previous or time.monotonic() - last_write > 5:
+            quitbtn.config(state="normal" if hub or view.actions[0] else "disabled")
+        if not hub and (view != previous or time.monotonic() - last_write > 5):
             line = " | ".join(
                 [
                     str(os.getpid()),
@@ -386,7 +416,8 @@ def build(root, controller, dark_preference=ui.windows_dark):
 
     def tick():
         if refresh():
-            if root.state()=="normal" and root.winfo_height()<px(400):root.after_idle(fit_window)
+            if root.state() == "normal" and root.winfo_height() < px(400):
+                root.after_idle(fit_window)
             root.after(ui.TICK_MS, tick)
 
     def minimize():
