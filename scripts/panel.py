@@ -136,8 +136,18 @@ def build(root, controller, dark_preference=ui.windows_dark):
         )
 
     root.iconphoto(True, picture("logo"))
-    root.minsize(px(ui.WIDTH), 1)
-    root.resizable(True, False)
+    root.minsize(px(ui.WIDTH), px(415))
+    root.resizable(True, True)
+    def fit_window():
+        if root.state()!="normal":return
+        height=max(px(415),box.winfo_reqheight())
+        root.minsize(px(ui.WIDTH),height)
+        if root.winfo_height()<height or root.winfo_height()==getattr(fit_window,"previous",0):
+            root.geometry(f"{max(px(ui.WIDTH),root.winfo_width())}x{height}")
+        fit_window.previous=height
+    def restored(event):
+        if event.widget==root:root.after_idle(fit_window)
+    root.bind("<Map>",restored)
     box = tk.Frame(root, bg=ui.BG, padx=px(ui.PADDING), pady=px(16))
     box.pack(fill="both", expand=True)
     top = tk.Frame(box, bg=ui.BG)
@@ -312,6 +322,8 @@ def build(root, controller, dark_preference=ui.windows_dark):
             root.destroy()
             return False
         if view != previous:
+            if not previous or view.expanded!=previous.expanded or view.notice!=previous.notice:
+                root.after_idle(fit_window)
             status.config(text="●  " + view.status, fg=ui.tint(view.tone, dark))
             for i, b in enumerate(buttons):
                 state, color, image = view.switch(i)
@@ -377,6 +389,7 @@ def build(root, controller, dark_preference=ui.windows_dark):
 
     def tick():
         if refresh():
+            if root.state()=="normal" and root.winfo_height()<px(400):root.after_idle(fit_window)
             root.after(ui.TICK_MS, tick)
 
     def minimize():
