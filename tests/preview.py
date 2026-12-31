@@ -5,6 +5,9 @@ from pathlib import Path
 from test_presentation import READY, hub_ui
 
 
+from unified import Unified
+
+
 class Preview(hub_ui.Controller):
     def begin(self):
         self.events.put(
@@ -13,6 +16,8 @@ class Preview(hub_ui.Controller):
                 dict(
                     READY,
                     output="Studio headset",
+                    devices=["Studio headset"],
+                    desktop_server="Ubuntu",
                     health="12,400 packets   /   0 missing   /   0 recovered\n0 empty observations   /   0 trims",
                 ),
             )
@@ -29,7 +34,8 @@ def linux(dest):
     app = Gtk.Application()
     app.register(None)
     mode = [False]
-    frame = module["Panel"](app, Preview(), lambda: mode[0])
+    ctrl = Preview()
+    frame = module["Panel"](app, ctrl, lambda: mode[0], hub=Unified(ctrl, False))
     frame.set_decorated(False)
     frame.show_all()
 
@@ -70,7 +76,8 @@ def windows(dest):
         root = tk.Tk()
         root.title("Audio Hub preview")
         mode = [False]
-        model = panel.build(root, Preview(), lambda: mode[0])
+        ctrl = Preview()
+        model = panel.build(root, ctrl, lambda: mode[0], hub=Unified(ctrl, True))
 
         def render():
             shot = ImageGrab.grab(window=root.winfo_id())

@@ -7,7 +7,7 @@ Earlier builds could show a connection while playback was silent, or briefly ret
 1. **Start on Linux.** Verify quiet local playback in the headset. With the mic off, select the headset explicitly in Audio Hub. Auto follows the eligible Linux default, which may change when another device connects.
 2. **Connect from either panel.** Wait for both to show Connected. Open Details. Check that the network path and output match what you intended. SSH controls the panels. The audio has a separate UDP path.
 3. **Test Windows playback.** Leave the test app on Default. Start a quiet, non-private clip. Playback ON should select CABLE Input. Playback OFF should restore the previous available local output. Pause the clip before switching OFF if speakers would be disruptive.
-4. **Test the return only when ready to share.** Choose Line 1 as the receiving app input. Clicking Microphone on Windows sends immediately. Linux asks first. Check the app meter, then switch the mic OFF. Switching headsets also stops sharing. An active meter alone cannot prove speech is clear.
+4. **Test the return only when ready to share.** Choose Line 1 as the receiving app input. One click on any panel starts sharing with the displayed destination. For a Mac destination, use BlackHole 16ch in the Mac app. A successful start saves the route for a verified reconnect. Turn Microphone off or cancel Saved to forget it. Check the app meter, then switch the mic OFF. Switching headsets also stops sharing. An active meter alone cannot prove speech is clear.
 
 ## Find the first failing step
 

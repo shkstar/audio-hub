@@ -266,6 +266,38 @@ with (
     h.handle("mic-on")
     assert not h.handle("server:Windows")["mic_remembered"]
     assert start.call_count == 4
+    import mac_stream as mac
+    import unittest
+
+    test = unittest.TestCase()
+    owner = "a" * 64
+    reconnect()
+    ticket = h.handle(report)["mac_ticket"]
+    assert mac.verify((ticket, owner, "manual")) == (usb, h.connection_id())
+    (h.local / "resume-mac").write_text(h.mic_profile(usb) + " " + owner)
+    test.assertRaises(ValueError, h.handle, "mic-on")
+    assert not h.handle(report)["mac_resume"]
+    reconnect()
+    state = h.handle(report)
+    assert state["mac_resume"] == owner and state["mic_target"] == "Mac"
+    ticket = state["mac_ticket"]
+    test.assertRaises(ValueError, mac.verify, (ticket, "b" * 64, "resume"))
+    muted = True
+    test.assertRaises(ValueError, mac.verify, (ticket, owner, "resume"))
+    muted = False
+    assert mac.verify((ticket, owner, "resume"))[0] == usb
+    test.assertRaises(ValueError, mac.verify, (ticket, owner, "resume"))
+    with (h.runtime / "audiohub-mac-stream.lock").open("a") as lock:
+        h.fcntl.flock(lock, h.fcntl.LOCK_EX)
+        h.mac_lease.write_text("test")
+        assert h.handle(report)["mic"] == "ON"
+        assert not h.handle("mic-off")["mic_remembered"]
+        assert not h.mac_lease.exists()
+    test.assertRaises(ValueError, mac.verify, (ticket, owner, "manual"))
+    assert start.call_count == 4
+    print(
+        "PASS: Mac destination, mute, single route, reconnect, stale request and remote stop"
+    )
 print(
     "PASS: one-click preference, verified reconnect once, minimize, mute, OFF, headset and destination change"
 )

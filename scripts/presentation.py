@@ -213,9 +213,17 @@ class Presenter:
         tone = GREEN if connected else (DIM if status == "Offline" else WARM)
         output = d.get("output", "Unavailable") if fresh else "Checking devices"
         path = net.split("  ", 1)[0] if connected else net
-        detail = (
-            self.c.details()
-            + "\nMic input on Windows 11  ·  Line 1 (Virtual Audio Cable)"
+        mac = getattr(self.c, "mac", None)
+        target_mac = (
+            d.get("mic_target") == "Mac"
+            if d.get("mic_remembered") or v[2] == "ON"
+            else bool(mac and mac.owner)
+        )
+        direction = "Ubuntu → Mac" if target_mac else MIC_ROUTE
+        detail = self.c.details() + (
+            "\nMic input on Mac  ·  BlackHole 16ch"
+            if target_mac
+            else "\nMic input on Windows 11  ·  Line 1 (Virtual Audio Cable)"
         )
         if connected:
             detail = net + "\n" + detail
@@ -254,7 +262,13 @@ class Presenter:
             notice = "Waiting for Windows to confirm playback."
         if not notice and self.c.busy:
             notice = "Applying changes…"
-        if fresh and not connected and v[2] == "OFF" and d.get("mic_remembered"):
+        if (
+            fresh
+            and (not connected or target_mac or (mac and mac.owner))
+            and v[2] == "OFF"
+            and d.get("mic_remembered")
+        ):
+            notice = "Mic saved for reconnect. Click Saved to cancel."
             v[2] = "SAVED"
             if a[0]:
                 a[2] = "mic-off"
@@ -270,7 +284,7 @@ class Presenter:
             self.role,
             status,
             tone,
-            (path, "Windows 11 → Ubuntu", MIC_ROUTE, output),
+            (path, "Windows 11 → Ubuntu", direction, output),
             tuple(v),
             tuple(a),
             w,
@@ -302,7 +316,7 @@ class Presenter:
                 not after
                 or after.actions[index] != action
                 or generation != self.generation
-                or before.subtitles[3] != after.subtitles[3]
+                or before.subtitles[2:] != after.subtitles[2:]
                 or before.choice != after.choice
                 or before.network != after.network
             ):

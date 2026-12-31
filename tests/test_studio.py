@@ -30,7 +30,8 @@ def probe():
             cmd = h.ssh_args(True)
             cmd[-1] = (
                 cmd[-1]
-                .replace("hub_room.py", "test_studio.py")
+                .replace("scripts/hub_room.py", "tests/test_studio.py")
+                .replace("native/hub_room.py", "native/test_studio.py")
                 .replace("--probe", "--host")
             )
             proc = sp.Popen(cmd, stdout=sp.PIPE, stdin=sp.PIPE)

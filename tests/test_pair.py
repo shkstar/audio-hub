@@ -84,7 +84,10 @@ def host():
 def client():
     cmd = h.ssh_args(True)
     cmd[-1] = (
-        cmd[-1].replace("hub_room.py", "test_pair.py").replace("--probe", "--host")
+        cmd[-1]
+        .replace("scripts/hub_room.py", "tests/test_pair.py")
+        .replace("native/hub_room.py", "native/test_pair.py")
+        .replace("--probe", "--host")
     )
     reverse = "--reverse" in sys.argv
     room = None

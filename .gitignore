@@ -61,3 +61,8 @@
 !/tests/test_unified.py
 !/scripts/win_tray.py
 !/tests/test_win_tray.py
+!/scripts/mac_stream.py
+!/scripts/mac_return.py
+!/tests/test_mac_return.py
+!/docs/SETUP.md
+!/setup/mac.example.json

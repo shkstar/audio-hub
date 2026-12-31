@@ -218,7 +218,40 @@ def connection_id():
     return ""
 
 
+mac_lease = runtime / "audiohub-mac-live"
+mac_epoch = runtime / "audiohub-mac-epoch"
+
+
+def mac_running():
+    if not read_marker(mac_lease):
+        return False
+    # A crashed streaming helper cannot keep an old Live badge on screen.
+    with (runtime / "audiohub-mac-stream.lock").open("a") as lock:
+        try:
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            return True
+        mac_lease.unlink(missing_ok=True)
+        return False
+
+
+def stop_mac():
+    # Invalidate even a pending request still opening a Core Audio endpoint.
+    mac_lease.unlink(missing_ok=True)
+    mac_epoch.write_text(uuid.uuid4().hex)
+
+
+def mac_ticket(sink, session):
+    if not sink or not session:
+        return ""
+    return hashlib.sha256(
+        (mic_profile(sink) + session + read_marker(mac_epoch)).encode()
+    ).hexdigest()
+
+
 def forget_mic():
+    stop_mac()
+    (local / "resume-mac").unlink(missing_ok=True)
     (local / "resume-mic").unlink(missing_ok=True)
 
 
@@ -530,6 +563,7 @@ def locked(cmd):
         flag(pref, True)
         mode = "activating"
     if cmd == "disconnect":
+        stop_mac()
         lease.unlink(missing_ok=True)
         release()
         run("systemctl", "--user", "stop", "--no-block", unit)
@@ -593,6 +627,11 @@ def locked(cmd):
     ):
         release()
         g = snapshot()
+    mac_saved = read_marker(local / "resume-mac")
+    if mac_saved and s and not mac_saved.startswith(mic_profile(s) + " "):
+        forget_mic()
+    if mac_lease.exists() and (not live or not s or routes(g, True) != set()):
+        stop_mac()
     saved = read_marker(local / "resume-mic")
     if saved and s and saved != mic_profile(s):
         forget_mic()
@@ -600,13 +639,15 @@ def locked(cmd):
         forget_mic()
         g = quiet_switch()
         if routes(g) is None:
-            raise ValueError("Check existing playback links before switching server")
+            raise ValueError(
+                "Check existing playback links before changing playback destination"
+            )
         flag(off, True)
         if routes(g):
             link(g, s, False, False)
         flag(win_server, cmd == "server:Windows")
     elif cmd == "play-on" and win_server.exists():
-        raise ValueError("Windows is the listening server")
+        raise ValueError("Playback is set to Windows")
     elif cmd.startswith("select:"):
         new = cmd.split(":", 1)[1]
         if new not in ("Auto", *dev):
@@ -635,6 +676,9 @@ def locked(cmd):
             if run("pactl", "get-source-mute", source(s)).endswith("yes"):
                 raise ValueError("Headset muted. Unmute it first.")
         if m and on:
+            if (local / "resume-mac").exists() or mac_lease.exists():
+                raise ValueError("Turn off the Mac microphone first.")
+            stop_mac()
             start_live(g, s)
             try:
                 remember_mic(s, session)
@@ -671,7 +715,17 @@ def locked(cmd):
             stop_shared()
             forget_mic()
             raise ValueError("SWB lost. Microphone released.")
+    mac_saved = read_marker(local / "resume-mac")
+    mac_live = bool(mac_saved and mac_running() and live)
+    ticket = mac_ticket(s, session) if live else ""
     return dict(
+        mac_ticket=ticket,
+        mac_resume=mac_saved.split(" ")[-1]
+        if mac_saved
+        and ticket
+        and read_marker(runtime / "audiohub-mac-attempt") != session
+        else "",
+        mic_target="Mac" if mac_saved else "Windows 11",
         health=health,
         sending=bool(sending),
         receiver=mode,
@@ -686,8 +740,8 @@ def locked(cmd):
         devices=list(dev),
         play=status_for(routes(g), s, False),
         mic_available=bool(s and source(s) + ":capture_MONO" in g[1]),
-        mic=mic_state,
-        mic_remembered=bool(read_marker(local / "resume-mic")),
+        mic="ON" if mac_live else mic_state,
+        mic_remembered=bool(mac_saved or read_marker(local / "resume-mic")),
         error="",
     )
 

@@ -188,7 +188,7 @@ class Desktop:
                 self.connecting = False
                 if not n.epoch:
                     self.leave()
-                    n.error = "Choose one server and check the SSH connection."
+                    n.error = "Check Listen on and the SSH connection."
             if (
                 self.mode == "Client"
                 and self.want_connection
@@ -198,7 +198,7 @@ class Desktop:
                 if now - self.stamp >= 10:
                     self.join()
                 else:
-                    n.error = "Waiting for server. Retrying automatically. Turn Connection off to stop."
+                    n.error = "Waiting for the other desktop. Retrying automatically. Turn Connection off to stop."
             self.media.check()
             live = bool(n.epoch)
             mix = n.hub == self.name
@@ -240,14 +240,12 @@ class Desktop:
                 if self.mac
                 else "Windows cable",
                 "Local playback device",
-                "Hosts this session" if self.mode == "Server" else "Joins a server",
+                "Hosts this session" if self.mode == "Server" else "Joins a session",
             )
             notice = self.media.error or n.error
             if not notice:
                 if self.waiting or (live and len(n.members) == 1):
-                    notice = "Set the other desktop to " + (
-                        "Client." if self.mode == "Server" else "Server."
-                    )
+                    notice = "Open Advanced on the other desktop to join."
                 elif self.media.pending:
                     notice = "Opening audio device…"
                 elif share:
@@ -262,9 +260,9 @@ class Desktop:
                     notice = (
                         ""
                         if self.selected[0] == "test"
-                        else "Share audio sends the selected source to the hub and listener."
+                        else "Send to room shares the selected audio source."
                     )
-            detail = f"Hub   /   {n.hub or '—'}      Output   /   {n.output or '—'}\nSources   /   {', '.join(n.sources) or '—'}\n48 kHz stereo   ·   20 ms blocks\nSent {n.tx}   ·   Mixed {n.mixed}   ·   Received {n.rx}   ·   Trimmed {n.trim}\nPlayout gaps {n.starved}   ·   Startup buffer {n.prefill * 20} ms\nRoom role   /   {self.mode}   ·   No mic capture"
+            detail = f"Hub   /   {n.hub or '—'}      Output   /   {n.output or '—'}\nSources   /   {', '.join(n.sources) or '—'}\n48 kHz stereo   ·   20 ms blocks\nSent {n.tx}   ·   Mixed {n.mixed}   ·   Received {n.rx}   ·   Trimmed {n.trim}\nPlayout gaps {n.starved}   ·   Startup buffer {n.prefill * 20} ms\nRoom audio excludes the microphone"
             status = (
                 ("Connected" if len(n.members) > 1 else "Waiting")
                 if live
@@ -369,8 +367,12 @@ def main():
         import panel
 
         root = tk.Tk()
-        root.title("Audio Hub · Preview")
-        model = Desktop()
+        root.title("Audio Hub")
+        from hub_ui import Controller
+        from unified import Unified
+
+        controller = Controller()
+        model = Unified(controller, False)
 
         def dark():
             try:
@@ -380,11 +382,12 @@ def main():
             except tk.TclError:
                 return False
 
-        panel.build(root, model, dark, hub=model)
+        panel.build(root, controller, dark, hub=model)
         try:
             root.mainloop()
         finally:
-            model.disconnect()
+            controller.close()
+            model.room.disconnect()
     elif os.name == "nt":
         import panel
 

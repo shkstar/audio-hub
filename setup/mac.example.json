@@ -1,0 +1,5 @@
+{
+  "peers": [
+    {"ssh":"hub-host", "remote":"audio-hub", "code":"scripts"}
+  ]
+}

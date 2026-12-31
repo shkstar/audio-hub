@@ -32,6 +32,7 @@ class Screen:
                 if self.primary.values[2] == "ON"
                 else "Playback destination",
             )
+            + (("Ubuntu headset mic",) if len(self.menus) > 4 else ())
         )
 
     def switch(self, i):
@@ -63,6 +64,10 @@ class Unified:
 
     def __init__(self, controller, windows):
         self.c = controller
+        self.mac = getattr(controller, "mac", None)
+        if self.mac:
+            self.rows += ("Send mic to",)
+            self.icons += ("mic",)
         self.primary = ui.Presenter(controller, windows)
         self.room = Desktop()
         self.room.scan_due = float("inf")
@@ -78,7 +83,7 @@ class Unified:
         return (i not in (0, 1, 2, 7, 10)) == self.advanced
 
     def change_page(self):
-        if self.primary.deadline is not None or not self.server:
+        if self.primary.deadline is not None or (not self.server and not self.mac):
             return
         self.advanced = not self.advanced
         self.expanded = False
@@ -113,7 +118,10 @@ class Unified:
         if (
             not self.started
             and not self.primary.deadline
-            and (self.advanced or (server == "Windows" and d.get("enabled")))
+            and (
+                self.advanced
+                or (not self.mac and server == "Windows" and d.get("enabled"))
+            )
         ):
             self.start_room()
         n = self.room.n
@@ -175,7 +183,7 @@ class Unified:
         elif not self.windows and ready and not n.output:
             note = "Choose a headset and turn on Playback on Windows first."
         if v.values[2] == "ON":
-            note = v.notice or f"Microphone live  ·  {ui.MIC_ROUTE}"
+            note = v.notice or f"Microphone live  ·  {v.subtitles[2]}"
         return replace(
             v,
             values=(v.values[0], state, v.values[2]),
@@ -203,7 +211,14 @@ class Unified:
         self.sync_server(v)
         r = self.room.update()
         first = (v.choices, v.choice, v.selectable)
-        if self.server == "Windows":
+        if self.server == "Windows" and self.mac:
+            v = replace(
+                v,
+                values=(v.values[0], "REMOTE", v.values[2]),
+                subtitles=(v.subtitles[0], "Use Ubuntu or Windows", *v.subtitles[2:]),
+                actions=(v.actions[0], None, v.actions[2]),
+            )
+        elif self.server == "Windows":
             v = self.reverse_view(v, r)
             if self.windows:
                 first = self.room.selectors[1]
@@ -217,6 +232,20 @@ class Unified:
             + self.room.selectors[:2]
             + ((("Ubuntu", "Windows"), self.server or "Ubuntu", can_flip),)
         )
+        if self.mac:
+            can_choose = bool(
+                v.actions[0]
+                and v.values[2] == "OFF"
+                and not (self.c.last or {}).get("mic_remembered")
+                and not (self.mac.thread and self.mac.thread.is_alive())
+            )
+            self.selectors += (
+                (
+                    ("Windows 11", "This Mac"),
+                    "This Mac" if self.mac.owner else "Windows 11",
+                    can_choose,
+                ),
+            )
         if (
             self.server == "Windows"
             and self.room.n.output
@@ -229,7 +258,7 @@ class Unified:
             )
             v = replace(v, notice=" · ".join(filter(None, (v.notice, state))))
         mic = v.values[2]
-        context = f"Playback {v.values[1]} · Mic {mic} · {ui.MIC_ROUTE}"
+        context = f"Playback {v.values[1]} · Mic {mic} · {v.subtitles[2]}"
         r = replace(
             r,
             role=self.room.name + "  ·  Multi-device",
@@ -262,7 +291,14 @@ class Unified:
         if not self.visible(index + 7):
             return
         self.tip = ""
-        if index == 3:
+        if index == 4 and self.mac:
+            choices, current, enabled = self.selectors[4]
+            if enabled and value in choices and value != current and not self.c.busy:
+                try:
+                    self.mac.choose(value == "This Mac")
+                except OSError:
+                    self.mac.error = "Unable to save the microphone destination."
+        elif index == 3:
             if (
                 value in ("Ubuntu", "Windows")
                 and value != self.server
@@ -278,6 +314,8 @@ class Unified:
             self.room.choose_at(index - 1, value)
 
     def minimize(self):
+        if self.mac:
+            self.mac.stop()
         self.primary.minimize()
         self.room.minimize()
 

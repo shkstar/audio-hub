@@ -175,9 +175,14 @@ def build(
             root.geometry(f"{max(px(ui.WIDTH), root.winfo_width())}x{height}")
         fit_window.previous = height
 
+    def schedule_fit():
+        # Tk can report the previous page's height until nested rows finish packing.
+        root.after_idle(fit_window)
+        root.after(60, fit_window)
+
     def restored(event):
         if event.widget == root:
-            root.after_idle(fit_window)
+            schedule_fit()
 
     root.bind("<Map>", restored)
     box = tk.Frame(root, bg=ui.BG, padx=px(ui.PADDING), pady=px(16))
@@ -428,13 +433,13 @@ def build(
                         first = False
                 more.config(text="Back" if model.advanced else "Advanced")
                 subtitle.config(text=view.role)
-                root.after_idle(fit_window)
+                schedule_fit()
             if (
                 not previous
                 or view.expanded != previous.expanded
                 or view.notice != previous.notice
             ):
-                root.after_idle(fit_window)
+                schedule_fit()
             status.config(text="●  " + view.status, fg=ui.tint(view.tone, dark))
             for i, b in enumerate(buttons):
                 state, color, image = view.switch(i)
@@ -485,7 +490,7 @@ def build(
                 if (hub and not unified) or view.actions[0]
                 else "disabled"
             )
-        if (not hub or unified) and (
+        if sys.platform != "darwin" and (not hub or unified) and (
             view != previous or time.monotonic() - last_write > 5
         ):
             current = view.primary if unified else view

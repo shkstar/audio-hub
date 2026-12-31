@@ -1,5 +1,6 @@
 """Common command loop for Windows and Ubuntu."""
 
+import sys
 import json
 import os
 import queue
@@ -16,32 +17,49 @@ if windows:
     from output_route import Route
 
 
-def open_control():
+def ssh_command(helper="hub_control"):
+    if helper not in ("hub_control", "mac_stream"):
+        raise ValueError("Invalid helper")
     if windows:
         cfg = json.loads((base / "local.json").read_text(encoding="utf-8-sig"))
-        alias, folder = cfg["ssh"], cfg["remote"]
-        if (
-            not re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9_.-]*", alias)
-            or not re.fullmatch(r"[a-zA-Z0-9_ ./-]+", folder)
-            or ".." in folder.split("/")
-        ):
-            raise ValueError("Invalid SSH alias or folder")
-        args = [
-            os.environ["SystemRoot"] + r"\System32\OpenSSH\ssh.exe",
-            "-T",
-            "-o",
-            "BatchMode=yes",
-            "-o",
-            "StrictHostKeyChecking=yes",
-            "-o",
-            "ConnectTimeout=5",
-            "-o",
-            "ServerAliveInterval=3",
-            "-o",
-            "ServerAliveCountMax=2",
-            alias,
-            f'python3 -u "$HOME/{folder}/scripts/hub_control.py"',
-        ]
+    else:
+        from hub_room import targets
+
+        peers = targets()
+        if not peers:
+            raise FileNotFoundError("Configure scripts/native.json")
+        cfg = peers[0]
+    alias, folder = cfg["ssh"], cfg["remote"]
+    if (
+        not re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9_.-]*", alias)
+        or not re.fullmatch(r"[a-zA-Z0-9_ ./-]+", folder)
+        or ".." in folder.split("/")
+        or folder.startswith("/")
+    ):
+        raise ValueError("Invalid SSH alias or folder")
+    return [
+        os.environ["SystemRoot"] + r"\System32\OpenSSH\ssh.exe"
+        if windows
+        else "/usr/bin/ssh",
+        "-T",
+        "-o",
+        "BatchMode=yes",
+        "-o",
+        "StrictHostKeyChecking=yes",
+        "-o",
+        "ConnectTimeout=5",
+        "-o",
+        "ServerAliveInterval=3",
+        "-o",
+        "ServerAliveCountMax=2",
+        alias,
+        f'python3 -u "$HOME/{folder}/scripts/{helper}.py"',
+    ]
+
+
+def open_control():
+    if windows or sys.platform == "darwin":
+        args = ssh_command()
     else:
         args = ["/usr/bin/python3", "-u", str(base / "hub_control.py")]
     return sp.Popen(
@@ -104,6 +122,11 @@ class Controller:
     def __init__(self):
         self.events = queue.Queue()
         self.commands = queue.Queue()
+        self.mac = None
+        if sys.platform == "darwin":
+            from mac_return import Return
+
+            self.mac = Return(ssh_command)
         self.output = Route() if windows else None
         self.route_error = ""
         self.stopped = False
@@ -126,12 +149,23 @@ class Controller:
             or time.monotonic() - self.seen > 6
         ):
             return False
+        if self.mac:
+            if cmd == "mic-on" and self.mac.owner:
+                self.mac.requested = (self.last or {}).get("mac_ticket")
+                cmd = "mac-on"
+            if cmd in ("disconnect", "mic-off", "release") or cmd.startswith(
+                ("select:", "server:")
+            ):
+                self.mac.stop()
+                self.mac.error = ""
         self.busy = True
         self.commands.put(cmd)
         return True
 
     def close(self):
         self.stopped = True
+        if self.mac:
+            self.mac.stop()
         if self.proc:
             self.proc.kill()
 
@@ -177,7 +211,14 @@ class Controller:
                     request = client.report() if windows and cmd == "status" else cmd
                     if windows and cmd in ("play-off", "disconnect"):
                         client.playback(False)
-                    d = exchange(p, request)
+                    if self.mac and cmd in ("release", "disconnect", "mic-off"):
+                        self.mac.stop()
+                    d = exchange(p, "status" if cmd == "mac-on" else request)
+                    if self.mac:
+                        if cmd == "release":
+                            self.mac.attempt = d.get("mac_ticket")
+                        else:
+                            self.mac.sync(d, cmd == "mac-on")
                     if d.get("error") == "Bad packet counters":
                         raise IOError("Reloading receiver controls")
                     if d.get("state"):
@@ -209,10 +250,16 @@ class Controller:
                 self.events.put(
                     (
                         "lost",
-                        {"error": "Reconnecting controls (" + type(e).__name__ + ")"},
+                        {
+                            "error": "Check scripts/native.json and the Ubuntu SSH alias."
+                            if self.mac
+                            else "Reconnecting controls (" + type(e).__name__ + ")"
+                        },
                     )
                 )
             finally:
+                if self.mac:
+                    self.mac.stop()
                 if windows:
                     try:
                         client.playback(False)
@@ -290,7 +337,7 @@ class Controller:
                 "waiting": "Waiting for Windows",
                 "connected": "Checking audio paths",
                 "offline": "Disconnected",
-                "unverified": "Check Windows client",
+                "unverified": "Check Windows",
             }.get(d["state"], d["state"].title())
         )
         values = ["ON" if live else ("WAITING" if on else "OFF"), d["play"], d["mic"]]
@@ -303,6 +350,13 @@ class Controller:
                     actions[i] = k + "-on"
             if not live and values[i] == "ON":
                 values[i] = "LINKED"
+        if (
+            d.get("mic_target") == "Mac"
+            and d.get("mic_remembered")
+            and d["mic"] == "OFF"
+            and actions[0]
+        ):
+            actions[2] = "mic-off"
         if live and "sending" in d and ((d["play"] == "ON") != bool(d["sending"])):
             values[1] = "SYNCING"
         if self.busy or self.pending:
@@ -310,6 +364,8 @@ class Controller:
         note = (
             self.feedback if time.monotonic() < getattr(self, "until", 0) else self.note
         )
+        if self.mac and self.mac.error:
+            note = self.mac.error
         if self.route_error:
             note = self.route_error
         if not note and d["state"] == "failed":

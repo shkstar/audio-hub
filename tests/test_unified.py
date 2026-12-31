@@ -130,6 +130,7 @@ def gui(dest):
 
             def back():
                 assert u.advanced
+                assert root.winfo_height() >= root.winfo_children()[0].winfo_reqheight()
                 u.change_page()
                 root.after(400, root.destroy)
 

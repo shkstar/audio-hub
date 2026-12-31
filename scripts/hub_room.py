@@ -114,7 +114,7 @@ def ssh_args(test=False, cfg=None, invite=False):
         if os.name == "nt"
         else "ssh"
     )
-    sub = cfg.get("code", "native")
+    sub = cfg.get("code", "scripts")
     if sub not in ("native", "scripts"):
         raise ValueError("Invalid runtime folder")
     flag = (
