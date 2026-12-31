@@ -1,5 +1,8 @@
 # Audio Hub
 
+Readme: [English](README.md) · [Français](README.fr.md) · [한국어](README.ko.md) · [简体中文](README.zh-CN.md) · [繁體中文](README.zh-Hant.md) · [Русский](README.ru.md) · [日本語](README.ja.md) · [Türkçe](README.tr.md) · [Español](README.es.md)
+
+
 **One headset for Ubuntu and Windows.** Leave the headset connected to Ubuntu, listen to apps on either computer and share the headset microphone with Windows when you need it.
 
 I built this for my own desk because switching Bluetooth connections every time I changed computers got in the way. I’m sharing the working setup so you can reuse it, adapt it and tell me what works on your hardware. You’re welcome to build on it for free under the [sharing terms](LICENSE).
@@ -191,3 +194,6 @@ Keep machine-specific settings, SSH keys, logs and runtime state private. The pr
 This release is **source-available** under the [Audio Hub Free Sharing License 1.0](LICENSE). You can use, change and share it free of charge. You may not sell it, charge for access or include it in a paid offering. If you distribute a version or offer its functionality as a service, publish the corresponding source for free under the same terms. Personal changes kept entirely private do not require publication.
 
 The no-charge condition falls outside the [Open Source Definition](https://opensource.org/osd). Earlier copies distributed under MIT retain their original terms. Drivers and other external tools have separate licenses.
+
+<br><br>
+[![Buy me some token](assets/buy-me-some-token.svg)](https://buymeacoffee.com/taster)
