@@ -192,3 +192,6 @@ Keep machine-specific settings, SSH keys, logs and runtime state private. The pr
 This release is **source-available** under the [Audio Hub Free Sharing License 1.0](LICENSE). You can use, change and share it free of charge. You may not sell it, charge for access or include it in a paid offering. If you distribute a version or offer its functionality as a service, publish the corresponding source for free under the same terms. Personal changes kept entirely private do not require publication.
 
 The no-charge condition falls outside the [Open Source Definition](https://opensource.org/osd). Earlier copies distributed under MIT retain their original terms. Drivers and other external tools have separate licenses.
+
+<br><br>
+[![Buy me some token](assets/buy-me-some-token.svg)](https://buymeacoffee.com/taster)

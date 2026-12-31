@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="230" height="50" viewBox="0 0 230 50" role="img" aria-labelledby="title">
+  <title id="title">Buy me some token</title>
+  <rect x="1" y="1" width="228" height="48" rx="8" fill="#ffdd00" stroke="#d7b900" stroke-width="2"/>
+  <circle cx="27" cy="25" r="14" fill="#17202a"/>
+  <path d="M22 18h10v2h-4v12h-2V20h-4z" fill="#ffdd00"/>
+  <text x="51" y="31" font-family="Arial,Helvetica,sans-serif" font-size="17" font-weight="700" fill="#17202a">Buy me some token</text>
+</svg>
