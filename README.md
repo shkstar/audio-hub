@@ -1,5 +1,8 @@
 # Audio Hub
 
+Readme: [English](README.md) · Français · 한국어 · 简体中文 · 繁體中文 · Русский · 日本語 · Türkçe · Español
+
+
 **One headset for Ubuntu and Windows.** Leave the headset connected to Ubuntu, listen to apps on either computer and share the headset microphone with Windows when you need it.
 
 I built this for my own desk because switching Bluetooth connections every time I changed computers got in the way. I’m sharing the working setup so you can reuse it, adapt it and tell me what works on your hardware. You’re welcome to build on it for free under the [sharing terms](LICENSE).
