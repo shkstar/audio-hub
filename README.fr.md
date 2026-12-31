@@ -76,7 +76,7 @@ Ouvrez Audio Hub sur les deux bureaux. Chaque panneau peut démarrer ou arrêter
 | --- | --- |
 | Connection | Démarre le récepteur protégé et le client Windows. ON nécessite la poignée de main avec l’homologue, l’activité des paquets LAN et un rapport Windows de retour récent. |
 | Playback | Relie le casque et autorise l’audio Windows. OFF le dissocie et remplace le PCM sortant par du silence après synchronisation. La connexion reste ouverte. |
-| Microphone | Sous Windows, un clic partage le micro avec Line 1. Linux demande confirmation. Changer de casque coupe le partage. |
+| Microphone | Un clic sur l’un des postes partage le micro avec Windows. Après une activation réussie, il se réactive à la reconnexion vérifiée du même casque. Pour annuler, coupez le micro, changez de casque ou de destination Listen on, ou cliquez sur Saved hors connexion. |
 | Headset | Choisissez un casque détecté depuis l’un des deux postes. Auto privilégie la sortie Linux par défaut si elle est compatible. |
 | Close window | Sous Windows, cliquez sur l’icône de la zone de notification pour rouvrir le panneau masqué. Un clic droit puis **Exit** déconnecte et quitte. Linux réduit la fenêtre. La lecture continue et le micro activé ici est libéré. |
 | Disconnect and exit | Arrête la session audio partagée et ferme ce panneau après les vérifications d’arrêt. L’autre panneau reste disponible. |

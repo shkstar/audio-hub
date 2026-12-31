@@ -76,7 +76,7 @@ flowchart LR
 | --- | --- |
 | Connection | 启动受保护的接收器和 Windows 客户端。ON 需要对端握手、局域网数据包活动和新的 Windows 返回报告。 |
 | Playback | 连接耳机并允许 Windows 音频。OFF 会取消连接，并在同步后用静音替换传出的 PCM。连接保持打开。 |
-| Microphone | 在 Windows 上单击即可将麦克风声音发送至 Line 1。Linux 会先要求确认。切换耳机会停止共享。 |
+| Microphone | 任一端单击即可将耳机麦克风发送至 Windows。成功开启后，同一耳机重新连接并通过验证时会自动开启。关闭麦克风、切换耳机或更改 Listen on 即可取消。断线时可单击 Saved 取消。 |
 | Headset | 任一端都能选择检测到的耳机。Auto 优先使用符合条件的 Linux 默认输出。 |
 | Close window | Windows 会将窗口隐藏到系统托盘。单击图标可还原，右键选择 **Exit** 可断开并退出。Linux 会最小化窗口。播放继续，此窗口开启的麦克风会关闭。 |
 | Disconnect and exit | 停止共享音频会话，并在关闭检查后退出该面板。另一个面板仍然可用。 |

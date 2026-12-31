@@ -175,7 +175,7 @@ class Unified:
         elif not self.windows and ready and not n.output:
             note = "Choose a headset and turn on Playback on Windows first."
         if v.values[2] == "ON":
-            note = f"Microphone live  ·  {ui.MIC_ROUTE}"
+            note = v.notice or f"Microphone live  ·  {ui.MIC_ROUTE}"
         return replace(
             v,
             values=(v.values[0], state, v.values[2]),
@@ -239,7 +239,7 @@ class Unified:
         self.screen = Screen(v, r, self.advanced, self.selectors)
         return self.screen
 
-    def toggle(self, index, confirm=None):
+    def toggle(self, index):
         if not self.visible(index) or not self.screen.actions[index]:
             return
         self.tip = ""
@@ -252,7 +252,7 @@ class Unified:
                 self.room.leave()
                 self.room.want_connection = False
                 self.started = False
-            self.primary.toggle(index, confirm)
+            self.primary.toggle(index)
         else:
             if index == 4:
                 self.auto_mix = False

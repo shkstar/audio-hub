@@ -60,7 +60,7 @@ class PanelTests(unittest.TestCase):
         panel = ui.Presenter(self.c, True)
         panel.update()
         self.assertTrue(self.c.commands.empty())
-        panel.toggle(2, lambda _: self.fail("Unexpected confirmation"))
+        panel.toggle(2)
         self.assertEqual(self.c.commands.get_nowait(), "mic-on")
         self.assertTrue(self.c.commands.empty())
 
@@ -77,32 +77,28 @@ class PanelTests(unittest.TestCase):
             panel.toggle(2)
             self.assertTrue(self.c.commands.empty())
 
-    def test_confirmation(self):
-        self.p.toggle(2, lambda _: False)
-        self.assertTrue(self.c.commands.empty())
-
-        def switched(_):
-            self.show(output="Bluetooth")
-            return True
-
-        self.p.toggle(2, switched)
-        self.assertTrue(self.c.commands.empty())
-        self.p.toggle(2, lambda _: True)
+    def test_linux_single_click(self):
+        self.p.toggle(2)
         self.assertEqual(self.c.commands.get_nowait(), "mic-on")
+        self.assertTrue(self.c.commands.empty())
+
+    def test_cancel_saved_while_disconnected(self):
+        view = self.show(
+            live=False, enabled=False, play="OFF", mic_remembered=True, state="offline"
+        )
+        self.assertEqual(view.values[2], "SAVED")
+        self.p.toggle(2)
+        self.assertEqual(self.c.commands.get_nowait(), "mic-off")
 
     def test_live(self):
         v = self.show(mic="ON")
         self.assertTrue(v.selectable)
         self.assertEqual(v.switch(2)[0], "Live")
-        self.p.toggle(2, None)
+        self.p.toggle(2)
         self.assertEqual(self.c.commands.get_nowait(), "mic-off")
 
-    def test_minimize_prompt(self):
-        def minimized(_):
-            self.p.minimize()
-            return True
-
-        self.p.toggle(2, minimized)
+    def test_minimize_release(self):
+        self.p.minimize()
         self.assertEqual(self.c.commands.get_nowait(), "release")
         self.assertTrue(self.c.commands.empty())
 
@@ -118,13 +114,9 @@ class PanelTests(unittest.TestCase):
         self.assertFalse(any(self.p.update().actions))
         self.assertFalse(self.c.send("mic-on"))
 
-    def test_disconnect_during_confirmation(self):
-        def changed(_):
-            self.show(live=False)
-            self.show()
-            return True
-
-        self.p.toggle(2, changed)
+    def test_linux_rechecks_before_sending(self):
+        self.c.events.put(("status", dict(READY, live=False)))
+        self.p.toggle(2)
         self.assertTrue(self.c.commands.empty())
 
     def test_exit(self):

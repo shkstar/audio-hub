@@ -15,6 +15,12 @@ with patch.object(
     import hub_control as h
 import hub_ui as ui
 
+# Keep all simulated preferences away from installed audio settings.
+h.local = Path(temp.name)
+h.pref, h.off, h.choice, h.win_server = (
+    h.local / n for n in ("pref", "off", "choice", "server")
+)
+
 usb = "alsa_output.usb-demo.analog-stereo"
 dev = {"USB": usb, "Bluetooth": h.bt}
 assert h.pick(dev, "Auto", h.bt) == h.bt
@@ -185,3 +191,81 @@ with (
         pass
     revoke.assert_called_once()
 print("PASS: microphone release precedes fallible status queries")
+
+# Simulate both panel processes under the same controller lock. No devices opened.
+peer = h.runtime / "audiohub-windows-peer"
+report = "report:100,0,0,0,0,1"
+sim_edges = set(h.pairs(usb))
+sim_graph = (set(), {h.source(usb) + ":capture_MONO"}, sim_edges)
+muted = False
+
+
+def reconnect():
+    tmp = peer.with_suffix(".new")
+    tmp.write_text("42 connected")
+    stamp = (
+        peer.stat().st_mtime_ns + 10000000 if peer.exists() else tmp.stat().st_mtime_ns
+    )
+    os.utime(tmp, ns=(stamp, stamp))
+    tmp.replace(peer)
+
+
+def simulate(*args):
+    if args[0] == "systemctl":
+        return "active"
+    if args[1] == "get-default-sink":
+        return usb
+    if args[1] == "get-source-mute":
+        return "Mute: yes" if muted else "Mute: no"
+    raise AssertionError(args)
+
+
+with (
+    patch.object(h, "snapshot", return_value=sim_graph),
+    patch.object(h, "devices", return_value=dev),
+    patch.object(h, "monitor", return_value="connected"),
+    patch.object(h, "network", return_value="Verified"),
+    patch.object(h, "run", side_effect=simulate),
+    patch.object(
+        h, "start_live", side_effect=lambda g, s: sim_edges.update(h.pairs(s, True))
+    ) as start,
+    patch.object(h, "link"),
+    patch.object(
+        h,
+        "stop_shared",
+        side_effect=lambda: sim_edges.difference_update(h.pairs(usb, True)),
+    ),
+):
+    reconnect()
+    assert h.handle(report)["mic"] == "OFF"
+    assert h.handle("mic-on")["mic_remembered"]
+    assert start.call_count == 1
+    sim_edges.difference_update(h.pairs(usb, True))
+    assert h.handle("release")["mic"] == "OFF"
+    assert h.handle(report)["mic"] == "OFF"
+    assert h.handle("disconnect")["mic_remembered"]
+    reconnect()
+    assert h.handle("status")["mic"] == "OFF"
+    assert h.handle("report:0")["mic"] == "OFF"
+    assert h.handle(report)["mic"] == "ON"
+    h.handle(report)
+    assert start.call_count == 2
+    sim_edges.difference_update(h.pairs(usb, True))
+    reconnect()
+    muted = True
+    assert h.handle(report)["mic"] == "OFF"
+    muted = False
+    assert h.handle(report)["mic"] == "OFF"
+    assert not h.handle("mic-off")["mic_remembered"]
+    reconnect()
+    assert h.handle(report)["mic"] == "OFF"
+    assert start.call_count == 2
+    h.handle("mic-on")
+    assert not h.handle("select:Bluetooth")["mic_remembered"]
+    h.choice.unlink()
+    h.handle("mic-on")
+    assert not h.handle("server:Windows")["mic_remembered"]
+    assert start.call_count == 4
+print(
+    "PASS: one-click preference, verified reconnect once, minimize, mute, OFF, headset and destination change"
+)

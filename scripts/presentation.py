@@ -59,7 +59,6 @@ TITLE = "Audio Hub"
 EXIT = "Disconnect and exit"
 # The headset return is independent of the playback destination.
 MIC_ROUTE = "Ubuntu → Windows 11"
-PROMPT = "Send the Ubuntu headset microphone to Windows 11?"
 HINT = "Closing the window minimizes it and releases the mic opened here."
 WIDTH = 444
 PADDING = 20
@@ -214,7 +213,10 @@ class Presenter:
         tone = GREEN if connected else (DIM if status == "Offline" else WARM)
         output = d.get("output", "Unavailable") if fresh else "Checking devices"
         path = net.split("  ", 1)[0] if connected else net
-        detail = self.c.details() + "\nMic input on Windows 11  ·  Line 1 (Virtual Audio Cable)"
+        detail = (
+            self.c.details()
+            + "\nMic input on Windows 11  ·  Line 1 (Virtual Audio Cable)"
+        )
         if connected:
             detail = net + "\n" + detail
         notice = note if not note.startswith("Output: ") else ""
@@ -235,13 +237,27 @@ class Presenter:
         if not notice and v[2] in ("OTHER", "PARTIAL", "LINKED"):
             notice = "Check microphone routing before sharing audio."
         if not notice and v[2] == "ON":
-            notice = "Microphone live. Changing headsets turns it off."
+            notice = (
+                "Mic live. It will resume on reconnect. Turn it off to forget."
+                if d.get("mic_remembered")
+                else "Microphone live. Changing headsets turns it off."
+            )
+        if not notice and fresh and v[2] == "OFF" and d.get("mic_remembered"):
+            notice = (
+                "Mic off. It will resume on the next connection."
+                if connected
+                else "Mic saved for reconnect. Click Saved to cancel."
+            )
         if not notice and output == "Unavailable":
             notice = "No matching headset. Check the device or choose Auto."
         if not notice and v[1] == "SYNCING":
             notice = "Waiting for Windows to confirm playback."
         if not notice and self.c.busy:
             notice = "Applying changes…"
+        if fresh and not connected and v[2] == "OFF" and d.get("mic_remembered"):
+            v[2] = "SAVED"
+            if a[0]:
+                a[2] = "mic-off"
         options = tuple(dict.fromkeys(["Auto", *dev, w]))
         if self.current and (
             self.current.network != net
@@ -274,15 +290,13 @@ class Presenter:
         )
         return self.current
 
-    def toggle(self, index, confirm=None):
+    def toggle(self, index):
         before = self.current
         action = before.actions[index]
         if not action:
             return
         if action == "mic-on":
             generation = self.generation
-            if not self.windows and (confirm is None or not confirm(PROMPT)):
-                return
             after = self.update()
             if (
                 not after

@@ -12,6 +12,8 @@ The native Windows and Ubuntu panels combine the established headset controls an
 
 Windows and Ubuntu share one window per computer. Both launchers open it. **Connection** controls the desktop link. **Playback** sends Windows audio to the Ubuntu headset in the default configuration. **Microphone** sends the Ubuntu headset mic to Windows Line 1 independently of playback. Select Line 1 in the receiving Windows application. Never choose CABLE Output for a voice call.
 
+Both desktop panels start mic sharing with one click. After the first successful start, Ubuntu stores a local route identifier. A fresh verified connection with the same headset can restart the mic, even after an unexpected disconnect. Closing to the tray releases a mic opened here for this session only. Switch Microphone off before disconnecting to prevent automatic return, or click Saved while disconnected. Changing headset or listening destination clears the preference. A muted or missing mic is never force-enabled.
+
 **Listen on** selects the playback destination on both desktops. Choose Ubuntu for a headset attached to Ubuntu or Windows for a device attached to Windows. The app assigns the connection and mixing roles. Changing the destination stops playback sharing and the mic. With Windows selected, choose a local Windows output and turn Playback on to arm it. On Ubuntu start the application and press Playback to send the displayed app. Use Advanced to select among multiple applications. Physical reverse playback is experimental. The existing JackTrip link remains available for microphone return and control still uses the Ubuntu account.
 
 ## Advanced multi-device controls

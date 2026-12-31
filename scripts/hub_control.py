@@ -1,6 +1,7 @@
 """Shared user-session controller. Only the installed guard has elevated privileges."""
 
 import fcntl
+import hashlib
 import json
 import os
 import re
@@ -196,6 +197,63 @@ def read_marker(path):
         return path.read_text().strip()
     except OSError:
         return ""
+
+
+def mic_profile(sink):
+    # Store only a local identifier for this route, never a device name or audio.
+    route = [sink, source(sink), win_server.exists(), cfg["peers"]]
+    return hashlib.sha256(json.dumps(route, sort_keys=True).encode()).hexdigest()
+
+
+def connection_id():
+    # The monitor atomically replaces this file on a fresh handshake even
+    # when the continuous receiver reuses its PID.
+    try:
+        with (runtime / "audiohub-windows-peer").open() as marker:
+            peer = marker.read().strip()
+            if re.fullmatch(r"[0-9]+ connected", peer):
+                return f"{peer}:{os.fstat(marker.fileno()).st_mtime_ns}"
+    except OSError:
+        pass
+    return ""
+
+
+def forget_mic():
+    (local / "resume-mic").unlink(missing_ok=True)
+
+
+def remember_mic(sink, session):
+    if not session or session != connection_id():
+        raise ValueError("Connection changed. Microphone released.")
+    (runtime / "audiohub-mic-attempt").write_text(session)
+    tmp = local / "resume-mic.tmp"
+    tmp.write_text(mic_profile(sink))
+    tmp.replace(local / "resume-mic")
+
+
+def resume_mic(g, sink, session):
+    """Called under the shared control lock, only by a fresh Windows report."""
+    attempted = runtime / "audiohub-mic-attempt"
+    if not session or session == read_marker(attempted) or session != connection_id():
+        return g
+    if not sink or read_marker(local / "resume-mic") != mic_profile(sink):
+        return g
+    # Consume this handshake before starting. Never reopen on an ordinary
+    # status poll, minimize, mute, failed profile negotiation or SSH restart.
+    attempted.write_text(session)
+    if (
+        lease.exists()
+        or routes(g, True) != set()
+        or source(sink) + ":capture_MONO" not in g[1]
+    ):
+        return g
+    if run("pactl", "get-source-mute", source(sink)) != "Mute: no":
+        return g
+    start_live(g, sink)
+    if session != connection_id():
+        release()
+        raise ValueError("Peer changed. Microphone released.")
+    return snapshot()
 
 
 def release(token=None):
@@ -450,11 +508,16 @@ def handle(cmd):
 def locked(cmd):
     # Revoke sharing even if the next service or device query fails.
     if cmd == "mic-off":
-        stop_shared()
+        try:
+            forget_mic()
+        finally:
+            stop_shared()
     elif cmd == "release":
         release()
     mode = run("systemctl", "--user", "show", "-p", "ActiveState", "--value", unit)
     reporter = runtime / "audiohub-return.json"
+    session = connection_id()
+    windows_report = cmd.startswith("report:") and cmd != "report:0"
     if cmd.startswith("report:"):
         nums = cmd[7:]
         if not re.fullmatch(r"0|[0-9]{1,12}(,[0-9]{1,12}){4},[01]", nums):
@@ -530,7 +593,11 @@ def locked(cmd):
     ):
         release()
         g = snapshot()
+    saved = read_marker(local / "resume-mic")
+    if saved and s and saved != mic_profile(s):
+        forget_mic()
     if cmd in ("server:Windows", "server:Ubuntu"):
+        forget_mic()
         g = quiet_switch()
         if routes(g) is None:
             raise ValueError("Check existing playback links before switching server")
@@ -544,6 +611,7 @@ def locked(cmd):
         new = cmd.split(":", 1)[1]
         if new not in ("Auto", *dev):
             raise ValueError("Headset unavailable")
+        forget_mic()
         g = quiet_switch()
         dev = devices(g)
         target = pick(dev, new, run("pactl", "get-default-sink"))
@@ -568,6 +636,11 @@ def locked(cmd):
                 raise ValueError("Headset muted. Unmute it first.")
         if m and on:
             start_live(g, s)
+            try:
+                remember_mic(s, session)
+            except Exception:
+                release()
+                raise
         else:
             link(snapshot(), s, m, on)
         if not m:
@@ -587,6 +660,8 @@ def locked(cmd):
     ):
         link(g, s, False, True)
         g = snapshot()
+    if windows_report and live and mode == "active" and pref.exists() and saved:
+        g = resume_mic(g, s, session)
     active = next((k for k, v in dev.items() if v == s), "Unavailable")
     mic_state = status_for(routes(g, True), s, True)
     if mic_state == "ON" and s == bt:
@@ -594,6 +669,7 @@ def locked(cmd):
             active += " / LC3-SWB" if cfg.get("swb") else " / Call"
         else:
             stop_shared()
+            forget_mic()
             raise ValueError("SWB lost. Microphone released.")
     return dict(
         health=health,
@@ -611,6 +687,7 @@ def locked(cmd):
         play=status_for(routes(g), s, False),
         mic_available=bool(s and source(s) + ":capture_MONO" in g[1]),
         mic=mic_state,
+        mic_remembered=bool(read_marker(local / "resume-mic")),
         error="",
     )
 

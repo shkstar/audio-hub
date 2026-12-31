@@ -76,7 +76,7 @@ flowchart LR
 | --- | --- |
 | Connection | 啟動受保護的接收器和 Windows 用戶端。只有在對端握手、LAN 封包活動和最新的 Windows 回傳報告都存在時，ON 才會啟用。 |
 | Playback | 連接耳機並允許 Windows 音訊。OFF 會取消連接，並在同步後以靜音取代傳出的 PCM。連接會保持開啟。 |
-| Microphone | 在 Windows 按一下即可將麥克風聲音傳送至 Line 1。Linux 會先要求確認。切換耳機會停止共享。 |
+| Microphone | 任一端按一下即可將耳機咪傳到 Windows。成功開咪後，同一副耳機重新連線並通過驗證時會自動開咪。關咪、切換耳機或更改 Listen on 即可取消。斷線時亦可按 Saved 取消。 |
 | Headset | 兩端都能選擇偵測到的耳機。Auto 優先使用符合條件的 Linux 預設輸出。 |
 | Close window | Windows 會將視窗收至系統匣。按一下圖示可還原，按右鍵選 **Exit** 可斷線並退出。Linux 會縮小視窗。播放繼續，從該視窗開啟的咪高峰會關閉。 |
 | Disconnect and exit | 停止共用音訊工作階段，並在關閉檢查後退出該面板。另一個面板仍會保持可用。 |

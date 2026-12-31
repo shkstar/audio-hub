@@ -76,7 +76,7 @@ Bunlar bu kurulumda kullanılan bileşenlerdir. Alternatifler tasarım öneriler
 | --- | --- |
 | Connection | Korumalı alıcıyı ve Windows istemcisini başlatır. ON için karşı tarafla el sıkışma, LAN paket trafiği ve yeni bir Windows return raporu gerekir. |
 | Playback | Kulaklığı bağlar ve Windows sesine izin verir. OFF bağlantıyı kaldırır ve eşitlemeden sonra çıkan PCM’i sessizliğe dönüştürür. Bağlantı açık kalır. |
-| Microphone | Windows’ta tek tıklamayla mikrofon Line 1 ile paylaşılır. Linux onay ister. Kulaklık değişince paylaşım durur. |
+| Microphone | Her iki bilgisayarda da tek tıklamayla mikrofon Windows ile paylaşılır. İlk başarılı paylaşımdan sonra aynı kulaklıkla yeniden bağlantı doğrulandığında mikrofon otomatik açılır. İptal etmek için mikrofonu kapatın, kulaklığı veya Listen on seçimini değiştirin ya da bağlantı yokken Saved düğmesine tıklayın. |
 | Headset | Algılanan kulaklığı iki bilgisayardan da seçebilirsiniz. Auto, uygun olduğunda Linux varsayılanını tercih eder. |
 | Close window | Windows pencereyi sistem tepsisine gizler. Geri açmak için simgeye tıklayın. Bağlantıyı kesip çıkmak için sağ tıklayıp **Exit** seçin. Linux pencereyi küçültür. Oynatma sürer ve bu pencerede açılan mikrofon kapanır. |
 | Disconnect and exit | Paylaşılan ses oturumunu durdurur ve kapatma kontrollerinden sonra panelden çıkar. Diğer panel kullanılabilir durumda kalır. |

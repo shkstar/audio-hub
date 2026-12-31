@@ -76,7 +76,7 @@ Abre Audio Hub en ambos equipos. Cualquiera de los paneles puede iniciar o deten
 | --- | --- |
 | Connection | Inicia el receptor protegido y el cliente de Windows. ON requiere el protocolo de enlace con el equipo, actividad de paquetes LAN y un informe reciente de retorno de Windows. |
 | Playback | Conecta los auriculares y permite el audio de Windows. OFF desconecta la ruta y sustituye el PCM saliente por silencio después de la sincronización. La conexión permanece abierta. |
-| Microphone | En Windows, un clic comparte el micrófono con Line 1. Linux pide confirmación. Cambiar de auriculares detiene el envío. |
+| Microphone | Un clic en cualquiera de los equipos comparte el micrófono con Windows. Tras activarlo, se reanuda al verificar la reconexión con los mismos auriculares. Para cancelarlo, apágalo, cambia los auriculares o Listen on, o pulsa Saved sin conexión. |
 | Headset | Elige los auriculares detectados desde cualquiera de los equipos. Auto prioriza la salida predeterminada de Linux si es compatible. |
 | Close window | Windows oculta el panel en la bandeja del sistema. Pulsa el icono para restaurarlo o haz clic derecho y elige **Exit** para desconectar y salir. Linux minimiza la ventana. La reproducción continúa y se libera el micrófono activado aquí. |
 | Disconnect and exit | Detiene la sesión de audio compartida y sale de ese panel después de comprobar el cierre. El otro panel permanece disponible. |

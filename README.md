@@ -77,7 +77,7 @@ Open Audio Hub on both desktops. Either panel can start or stop the connection w
 | --- | --- |
 | Connection | Starts the guarded receiver and the Windows client. ON requires the peer handshake, LAN packet activity and a fresh Windows return report. |
 | Playback | Links the headset and permits Windows audio. OFF unlinks it and replaces the outgoing PCM with silence after synchronization. The connection stays open. |
-| Microphone | On Windows, one click shares the headset mic with Line 1. Linux asks for confirmation. Changing headsets stops sharing. |
+| Microphone | One click on either desktop shares the headset mic with Windows. After a successful start, the mic resumes on a verified reconnect with the same headset. Turn it off, change headset or change Listen on to cancel. Click Saved while disconnected to cancel. |
 | Headset | Choose a detected headset on either desktop. Auto prefers the Linux default when eligible. |
 | Close window | Windows hides the panel in the system tray. Click its icon to reopen or right-click and choose **Exit** to disconnect and quit. Linux minimizes the window. Closing releases the mic opened here and keeps playback running. |
 | Disconnect and exit | Stops the shared audio session and exits that panel after shutdown checks. The other panel stays available. |

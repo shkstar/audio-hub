@@ -331,7 +331,7 @@ class Desktop:
                 self.selected[i] = self.catalog[i][name]
                 self.media.error = ""
 
-    def toggle(self, i, confirm=None):
+    def toggle(self, i):
         with self.n.lock:
             if not self.current.actions[i] or self.seen != self.n.epoch:
                 return

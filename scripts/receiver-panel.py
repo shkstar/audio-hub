@@ -201,21 +201,8 @@ class Panel(Gtk.ApplicationWindow):
         self.iconify()
         return True
 
-    def confirm(self, text):
-        dlg = Gtk.MessageDialog(
-            transient_for=self,
-            modal=True,
-            message_type=Gtk.MessageType.QUESTION,
-            buttons=Gtk.ButtonsType.OK_CANCEL,
-            text=text,
-        )
-        dlg.set_default_response(Gtk.ResponseType.CANCEL)
-        ok = dlg.run() == Gtk.ResponseType.OK
-        dlg.destroy()
-        return ok
-
     def action(self, i):
-        self.model.toggle(i, self.confirm)
+        self.model.toggle(i)
         self.tick()
 
     def choose(self, b):
