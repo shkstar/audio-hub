@@ -1,0 +1,398 @@
+import ctypes
+import json
+import os
+import sys
+import time
+import tkinter as tk
+from pathlib import Path
+from tkinter import messagebox, ttk
+
+import client
+import presentation as ui
+from hub_ui import Controller, exchange, open_control
+
+rootdir = Path(__file__).resolve().parent
+
+
+def cli(cmd):
+    p = open_control()
+    try:
+        d = exchange(p, "status")
+        if cmd == "--stop":
+            d = exchange(p, "disconnect")
+            if not d.get("enabled", True):
+                for _ in range(10):
+                    if not client.managed():
+                        break
+                    time.sleep(0.5)
+                if client.managed():
+                    client.stop()
+        if cmd == "--play-on":
+            if not d.get("enabled"):
+                d = exchange(p, "connect")
+            for _ in range(24):
+                if d.get("live") and client.managed():
+                    if d["play"] != "ON":
+                        d = exchange(p, "play-on")
+                    break
+                if d.get("state") == "waiting" and not client.managed():
+                    client.ensure()
+                time.sleep(1)
+                d = exchange(p, "status")
+        d["return_verified"] = client.managed() and client.returning()
+        print(json.dumps(d))
+        return int(
+            bool(d.get("error")) or (cmd == "--play-on" and d.get("play") != "ON")
+        )
+    finally:
+        p.kill()
+        p.wait()
+
+
+def main():
+    win = ctypes.windll.user32
+    win.SetProcessDPIAware()
+    win.FindWindowW.restype = ctypes.c_void_p
+    win.ShowWindow.argtypes = [ctypes.c_void_p, ctypes.c_int]
+    win.SetForegroundWindow.argtypes = [ctypes.c_void_p]
+    k = ctypes.windll.kernel32
+    k.CreateMutexW.restype = ctypes.c_void_p
+    title = ui.TITLE
+    for _ in range(30):
+        mutex = k.CreateMutexW(None, False, "Local\\AudioHubPanelV1")
+        if k.GetLastError() != 183:
+            break
+        k.CloseHandle(ctypes.c_void_p(mutex))
+        hwnd = win.FindWindowW(None, title)
+        if hwnd:
+            win.ShowWindow(hwnd, 9)
+            win.SetForegroundWindow(hwnd)
+            return
+        time.sleep(0.1)
+    else:
+        return
+    root = tk.Tk()
+    root.title(title)
+    build(root, Controller())
+    root.mainloop()
+
+
+def build(root, controller, dark_preference=ui.windows_dark):
+    model = ui.Presenter(controller, True)
+    root.configure(bg=ui.BG)
+    scale = max(1, round(root.winfo_fpixels("1i") / 96, 2))
+
+    def px(n):
+        return round(scale * n)
+
+    def font(n, bold=False):
+        return ("Segoe UI", -px(n), "bold" if bold else "normal")
+
+    images = {}
+
+    def picture(name, color=ui.BLUE):
+        if (name, color) not in images:
+            images[name, color] = tk.PhotoImage(
+                master=root, data=ui.artwork(name, color, scale)
+            )
+        return images[name, color]
+
+    def label(parent, text, size, fg=ui.INK, bold=False, **kw):
+        return tk.Label(
+            parent,
+            bg=parent["bg"],
+            fg=fg,
+            text=text,
+            font=font(size, bold),
+            anchor="w",
+            justify="left",
+            padx=0,
+            pady=0,
+            **kw,
+        )
+
+    def fit(widget, value, max_width):
+        import tkinter.font as fonts
+
+        f = fonts.Font(root=root, font=widget["font"])
+        if f.measure(value) > max_width:
+            while value and f.measure(value + "…") > max_width:
+                value = value[:-1]
+            value += "…"
+        widget.configure(text=value)
+
+    def flat(parent, cmd, **kw):
+        return tk.Button(
+            parent,
+            bg=parent["bg"],
+            activebackground="#e7eefb",
+            activeforeground=ui.BLUE,
+            bd=0,
+            relief="flat",
+            cursor="hand2",
+            takefocus=True,
+            command=cmd,
+            **kw,
+        )
+
+    root.iconphoto(True, picture("logo"))
+    root.minsize(px(ui.WIDTH), 1)
+    root.resizable(True, False)
+    box = tk.Frame(root, bg=ui.BG, padx=px(ui.PADDING), pady=px(16))
+    box.pack(fill="both", expand=True)
+    top = tk.Frame(box, bg=ui.BG)
+    top.pack(fill="x", pady=(0, px(16)))
+    label(top, "", 1, image=picture("logo")).pack(side="left", padx=(0, px(12)))
+    status = label(top, "", 13, bold=True)
+    status.pack(side="right")
+    label(top, ui.TITLE, 20, bold=True).pack(fill="x")
+    label(top, model.role, 13, ui.DIM).pack(fill="x")
+    group = tk.Frame(
+        box, bg=ui.CARD, highlightthickness=1, highlightbackground=ui.BORDER
+    )
+    group.pack(fill="x")
+    buttons = []
+    sub = []
+    icons = []
+
+    def confirm(text):
+        return messagebox.askokcancel("Microphone", text, parent=root, default="cancel")
+
+    def toggle(i):
+        model.toggle(i, confirm)
+        refresh()
+
+    for i, name in enumerate(ui.ROWS):
+        if i:
+            tk.Frame(group, bg=ui.BORDER, height=1).pack(fill="x", padx=px(15))
+        row = tk.Frame(
+            group,
+            bg=ui.CARD,
+            height=px(ui.ROW_HEIGHT),
+            width=px(ui.WIDTH - 2 * ui.PADDING - 2),
+        )
+        row.pack(fill="x")
+        row.pack_propagate(False)
+        icon = label(row, "", 1, image=picture(ui.ICONS[i], ui.DIM))
+        icon.pack(side="left", padx=(px(16), px(13)))
+        icons.append(icon)
+        if i < 3:
+            switch = flat(
+                row,
+                lambda i=i: toggle(i),
+                font=font(13, True),
+                compound="right",
+                padx=px(3),
+                pady=px(6),
+            )
+            switch.pack(side="right", padx=(0, px(13)))
+            buttons.append(switch)
+        else:
+            pick = ttk.Combobox(row, state="readonly", width=12, font=font(14))
+            pick.pack(side="right", padx=(px(6), px(16)), ipady=px(3))
+            pick.bind("<<ComboboxSelected>>", lambda e: model.choose(pick.get()))
+        texts = tk.Frame(row, bg=ui.CARD)
+        texts.pack(side="left", fill="x", expand=True)
+        label(texts, name, 15, bold=True).pack(fill="x")
+        small = label(texts, "", 13, ui.DIM)
+        small.pack(fill="x", pady=(px(2), 0))
+        sub.append(small)
+    notice = label(box, "", 13, ui.WARM, wraplength=px(398))
+    footer = tk.Frame(box, bg=ui.BG)
+    footer.pack(fill="x", pady=(px(13), 0))
+
+    def details():
+        model.expanded = not model.expanded
+        refresh()
+
+    expand = flat(footer, details, font=font(14, True), fg=ui.BLUE)
+    expand.pack(side="left")
+    quitbtn = flat(
+        footer,
+        model.disconnect,
+        text=ui.EXIT,
+        font=font(13),
+        fg=ui.DIM,
+        padx=px(4),
+        pady=px(5),
+    )
+    quitbtn.pack(side="right")
+    diagnostic = label(box, "", 13, ui.DIM, wraplength=px(395))
+    # Retain original tokens to recolor existing widgets without closing dialogs,
+    # resetting the headset selection or restarting the audio session.
+    colors = []
+
+    def collect(widget):
+        for prop in (
+            "bg",
+            "fg",
+            "activebackground",
+            "activeforeground",
+            "disabledforeground",
+            "highlightbackground",
+        ):
+            if prop in widget.keys() and str(widget[prop]) in ui.DARK:
+                colors.append((widget, prop, str(widget[prop])))
+        for child in widget.winfo_children():
+            collect(child)
+
+    collect(root)
+    style = ttk.Style(root)
+    style.theme_use("clam")
+
+    def paint(dark):
+        for widget, prop, value in colors:
+            widget.configure(**{prop: ui.tint(value, dark)})
+        icons[3].config(image=picture(ui.ICONS[3], ui.tint(ui.DIM, dark)))
+        bg = ui.tint(ui.BG, dark)
+        ink = ui.tint(ui.INK, dark)
+        line = ui.tint(ui.BORDER, dark)
+        style.configure(
+            "TCombobox",
+            fieldbackground=bg,
+            background=bg,
+            foreground=ink,
+            arrowcolor=ink,
+            bordercolor=line,
+            lightcolor=line,
+            darkcolor=line,
+            padding=3,
+        )
+        style.map(
+            "TCombobox",
+            fieldbackground=[("readonly", bg)],
+            background=[("active", ui.tint(ui.HOVER, dark))],
+            foreground=[("disabled", ui.tint(ui.DIM, dark)), ("readonly", ink)],
+            selectbackground=[("readonly", bg)],
+            selectforeground=[("readonly", ink)],
+        )
+        for prop, value in (
+            ("background", bg),
+            ("foreground", ink),
+            ("selectBackground", ui.BLUE),
+            ("selectForeground", ui.CARD),
+        ):
+            root.option_add("*TCombobox*Listbox." + prop, value)
+        try:
+            popup = root.tk.call("ttk::combobox::PopdownWindow", pick)
+            root.tk.call(
+                str(popup) + ".f.l", "configure", "-background", bg, "-foreground", ink
+            )
+        except tk.TclError:
+            pass
+
+        def caption():
+            try:
+                hwnd = ctypes.windll.user32.GetParent(root.winfo_id())
+                flag = ctypes.c_int(int(dark))
+                ctypes.windll.dwmapi.DwmSetWindowAttribute(
+                    ctypes.c_void_p(hwnd), 20, ctypes.byref(flag), 4
+                )
+            except (OSError, AttributeError):
+                pass
+
+        root.after_idle(caption)
+
+    dark = None
+    next_theme_check = 0
+    previous = None
+    last_write = 0
+
+    def refresh():
+        nonlocal previous, last_write, dark, next_theme_check
+        if time.monotonic() >= next_theme_check:
+            next_theme_check = time.monotonic() + 1
+            mode = dark_preference()
+            if mode != dark:
+                dark = mode
+                paint(dark)
+                previous = None
+        view = model.update()
+        if view is None:
+            root.destroy()
+            return False
+        if view != previous:
+            status.config(text="●  " + view.status, fg=ui.tint(view.tone, dark))
+            for i, b in enumerate(buttons):
+                state, color, image = view.switch(i)
+                enabled = bool(view.actions[i])
+                color = ui.tint(color, dark)
+                b.config(
+                    text=state + "   ",
+                    image=picture(image, color),
+                    fg=ui.tint(ui.DIM, dark) if image == "switch-off" else color,
+                    state="normal" if enabled else "disabled",
+                    disabledforeground=ui.tint(ui.DIM, dark),
+                    cursor="hand2" if enabled else "arrow",
+                )
+                icons[i].config(
+                    image=picture(
+                        ui.ICONS[i],
+                        color if image == "switch-on" else ui.tint(ui.DIM, dark),
+                    )
+                )
+            for i, item in enumerate(sub):
+                if not previous or view.subtitles[i] != previous.subtitles[i]:
+                    fit(item, view.subtitles[i], px(180 if i == 3 else 205))
+            if not previous or view.choices != previous.choices:
+                pick["values"] = view.choices
+            if not controller.busy and pick.get() != view.choice:
+                pick.set(view.choice)
+            pick.config(state="readonly" if view.selectable else "disabled")
+            notice.config(text=view.notice)
+            if view.notice:
+                notice.pack(before=footer, fill="x", pady=(px(10), 0))
+            else:
+                notice.pack_forget()
+            expand.config(text=view.disclosure)
+            diagnostic.config(text=view.diagnostics)
+            if view.expanded:
+                diagnostic.pack(fill="x", pady=(px(10), 0))
+            else:
+                diagnostic.pack_forget()
+            quitbtn.config(state="normal" if view.actions[0] else "disabled")
+        if view != previous or time.monotonic() - last_write > 5:
+            line = " | ".join(
+                [
+                    str(os.getpid()),
+                    view.network,
+                    *view.values,
+                    view.choice,
+                    view.message,
+                ]
+            )
+            if (
+                not previous
+                or view.values != previous.values
+                or view.message != previous.message
+                or time.monotonic() - last_write > 5
+            ):
+                try:
+                    (rootdir / "panel-state.txt").write_text(line, encoding="utf8")
+                except OSError:
+                    pass
+                last_write = time.monotonic()
+        previous = view
+        return True
+
+    def tick():
+        if refresh():
+            root.after(ui.TICK_MS, tick)
+
+    def minimize():
+        model.minimize()
+        root.iconify()
+
+    root.protocol("WM_DELETE_WINDOW", minimize)
+    controller.begin()
+    tick()
+    return model
+
+
+if __name__ == "__main__":
+    if len(sys.argv) > 1:
+        sys.exit(cli(sys.argv[1]))
+    if not (rootdir / "local.json").exists():
+        messagebox.showerror("Audio Hub", "Complete setup first. See README.md.")
+        sys.exit(1)
+    main()

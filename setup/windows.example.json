@@ -1,0 +1,10 @@
+{
+  "ssh": "hub-host",
+  "remote": "audio-hub",
+  "server": "",
+  "sources": {
+    "REPLACE_WITH_LOCAL_IPV4": 0
+  },
+  "jacktrip": "C:\\Program Files\\JackTrip\\jacktrip.exe",
+  "naudio": "C:\\Audio\\NAudio.dll"
+}

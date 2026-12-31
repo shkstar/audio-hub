@@ -1,0 +1,10 @@
+{
+  "bt": "bluez_output.REPLACE",
+  "usb": "alsa_output.usb-REPLACE",
+  "bluetooth": "Bluetooth",
+  "wired": "USB",
+  "peers": {
+    "REPLACE_WITH_CLIENT_IPV4": "Ethernet"
+  },
+  "swb": false
+}

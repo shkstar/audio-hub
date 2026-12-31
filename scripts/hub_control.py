@@ -1,0 +1,527 @@
+"""Shared user-session controller. Only the installed guard has elevated privileges."""
+
+import fcntl
+import json
+import os
+import re
+import select
+import subprocess as sp
+import sys
+import threading
+import time
+import uuid
+from pathlib import Path
+
+os.environ["LC_ALL"] = "C"
+root = Path(__file__).resolve().parent
+local = root.parent / ".local"
+local.mkdir(mode=0o700, exist_ok=True)
+cfg = json.loads((root / "local.json").read_text(encoding="utf-8-sig"))
+wireless = cfg["bluetooth"]
+wired = cfg["wired"]
+usb = cfg["usb"]
+runtime = Path(os.environ["XDG_RUNTIME_DIR"])
+pref = local / "resume-receiver"
+off = local / "playback-off"
+choice = local / "headset-choice"
+unit = "audiohub-lan.service"
+bt = cfg["bt"]
+guard = "/usr/local/sbin/audiohub-guard"
+held = []
+
+
+def run(*a, timeout=3):
+    return sp.check_output(a, timeout=timeout, text=True, stderr=sp.PIPE).strip()
+
+
+def flag(path, value):
+    if value:
+        path.touch(mode=0o600)
+    else:
+        path.unlink(missing_ok=True)
+
+
+def get_choice():
+    return choice.read_text().strip() if choice.exists() else "Auto"
+
+
+def snapshot():
+    ins = set(run("pw-link", "-i").splitlines())
+    outs = set(run("pw-link", "-o").splitlines())
+    edges = set()
+    port = ""
+    for line in run("pw-link", "-ol").splitlines():
+        if "|-> " in line:
+            edges.add((port, line.split("|-> ", 1)[1].strip()))
+        elif line and not line[0].isspace():
+            port = line.strip()
+    return ins, outs, edges
+
+
+def known(s):
+    return s == bt or (
+        usb.startswith("alsa_output.usb-")
+        and s.startswith(usb)
+        and s.endswith(".analog-stereo")
+    )
+
+
+def source(s):
+    return (
+        bt.replace("bluez_output.", "bluez_input.")
+        if s == bt
+        else s.replace("alsa_output.", "alsa_input.").removesuffix(".analog-stereo")
+        + ".mono-fallback"
+    )
+
+
+def pairs(s, m=False):
+    if m:
+        return [
+            (source(s) + ":capture_MONO", "AudioHubWindows:send_" + i) for i in "12"
+        ]
+    return [
+        ("AudioHubWindows:receive_" + str(i), s + ":playback_" + side)
+        for i, side in enumerate(("FL", "FR"), 1)
+    ]
+
+
+def devices(g):
+    return {
+        (wireless if s == bt else wired): s
+        for a in sorted(g[0])
+        if a.endswith(":playback_FL")
+        and known(s := a.rsplit(":", 1)[0])
+        and s + ":playback_FR" in g[0]
+    }
+
+
+def pick(dev, want, default):
+    if want != "Auto":
+        return dev.get(want)
+    if default in dev.values():
+        return default
+    return dev.get(wired) or dev.get(wireless)
+
+
+def routes(g, m=False):
+    result = set()
+    for a, b in g[2]:
+        if m and b.startswith("AudioHubWindows:send_"):
+            if not (
+                a == source(bt) + ":capture_MONO"
+                or (
+                    a.startswith(usb.replace("alsa_output.", "alsa_input."))
+                    and a.endswith(".mono-fallback:capture_MONO")
+                )
+            ):
+                return None
+            result.add((a, b))
+        if not m and a.startswith("AudioHubWindows:receive_"):
+            if not known(b.rsplit(":", 1)[0]):
+                return None
+            result.add((a, b))
+    return result
+
+
+lease = runtime / "audiohub-mic-owner"
+lease_id = None
+gate = threading.RLock()
+
+
+def read_marker(path):
+    try:
+        return path.read_text().strip()
+    except OSError:
+        return ""
+
+
+def release(token=None):
+    global lease_id
+    with gate:
+        if token is not None and token != lease_id:
+            return
+        while held:
+            p = held.pop()
+            if p.poll() is None:
+                p.terminate()
+                try:
+                    p.wait(timeout=0.5)
+                except sp.TimeoutExpired:
+                    p.kill()
+                    p.wait()
+        if lease_id and read_marker(lease) == lease_id:
+            lease.unlink(missing_ok=True)
+        lease_id = None
+
+
+def swb():
+    card = bt.replace("bluez_output.", "bluez_card.").replace(":", "_")
+    if not cfg.get("swb"):
+        return True
+    for section in run("pactl", "list", "cards").split("Card #"):
+        if "Name: " + card in section:
+            return (
+                "Active Profile: headset-head-unit" in section
+                and any(
+                    x.strip().startswith("headset-head-unit:")
+                    and "LC3-SWB" in x
+                    and "available: yes" in x
+                    for x in section.splitlines()
+                )
+                and any(
+                    x.strip() == "Active Profile: headset-head-unit"
+                    for x in section.splitlines()
+                )
+            )
+    return False
+
+
+def watch(token, session):
+    while token == lease_id:
+        time.sleep(0.12)
+        if (
+            read_marker(lease) != token
+            or read_marker(runtime / "audiohub-windows-peer") != session
+            or any(p.poll() != None for p in list(held))
+        ):
+            release(token)
+            return
+
+
+def stop_shared():
+    lease.unlink(missing_ok=True)
+    release()
+    for _ in range(15):
+        if not routes(snapshot(), True):
+            break
+        time.sleep(0.08)
+
+
+def start_live(g, s):
+    global lease_id
+    if routes(g, True) != set():
+        raise ValueError("Check existing microphone links")
+    session = read_marker(runtime / "audiohub-windows-peer")
+    if not session.endswith(" connected"):
+        raise ValueError("Peer disconnected")
+    try:
+        if s == bt:
+            # Request a real PipeWire input stream. All PCM goes directly to /dev/null.
+            stream = sp.Popen(
+                [
+                    "setpriv",
+                    "--pdeathsig",
+                    "TERM",
+                    "parec",
+                    "--raw",
+                    "--rate=48000",
+                    "--channels=1",
+                    "--format=s16le",
+                    "--latency=512",
+                    "--process-time=512",
+                    "--device=" + source(bt),
+                    "--client-name=Audio Hub",
+                    "--stream-name=Headset call mode",
+                    "--property=media.role=Communication",
+                ],
+                stdin=sp.DEVNULL,
+                stdout=sp.DEVNULL,
+                stderr=sp.DEVNULL,
+            )
+            held.append(stream)
+            for _ in range(28):
+                if stream.poll() != None:
+                    raise ValueError("Call mode stream failed")
+                if swb():
+                    break
+                time.sleep(0.13)
+            else:
+                raise ValueError("Bluetooth headset did not enter LC3-SWB")
+            time.sleep(0.35)
+        if read_marker(runtime / "audiohub-windows-peer") != session or run(
+            "pactl", "get-source-mute", source(s)
+        ).endswith("yes"):
+            raise ValueError("Peer changed or microphone muted")
+        link(snapshot(), s, True, True)
+        lease_id = uuid.uuid4().hex
+        lease.write_text(lease_id)
+        threading.Thread(target=watch, args=(lease_id, session), daemon=True).start()
+    except Exception:
+        release()
+        raise
+
+
+def link(g, s, m, on):
+    old = routes(g, m)
+    if old is None:
+        raise ValueError("Other routing detected. Check PipeWire.")
+    if on and not s:
+        raise ValueError("Selected headset unavailable")
+    target = set(pairs(s, m)) if on else set()
+    if old == target:
+        if m and not on:
+            release()
+        return
+    if m and on and old:
+        raise ValueError("Turn microphone off first")
+    if m and not on:
+        release()
+        old = routes(snapshot(), True)
+        if old is None:
+            raise ValueError("Other microphone routing")
+    added = []
+    removed = []
+    try:
+        for a, b in old - target:
+            run("pw-link", "-d", a, b)
+            removed.append((a, b))
+        for a, b in sorted(target - old):
+            if m:
+                held.append(
+                    sp.Popen(
+                        ["setpriv", "--pdeathsig", "TERM", "pw-link", "-m", a, b],
+                        stdin=sp.DEVNULL,
+                        stdout=sp.DEVNULL,
+                        stderr=sp.DEVNULL,
+                    )
+                )
+            else:
+                run("pw-link", a, b)
+            added.append((a, b))
+        time.sleep(0.16)
+        if routes(snapshot(), m) != target or (
+            m and any(p.poll() != None for p in held)
+        ):
+            raise ValueError("Link verification failed")
+    except Exception:
+        if m:
+            release()
+        else:
+            for a, b in added:
+                sp.run(["pw-link", "-d", a, b], capture_output=True, timeout=2)
+            for a, b in removed:
+                sp.run(["pw-link", a, b], capture_output=True, timeout=2)
+        raise
+
+
+def monitor():
+    try:
+        pid, state = (runtime / "audiohub-windows-peer").read_text().split()
+        if (
+            pid.isdigit()
+            and b"windows-receive.sh" in Path("/proc", pid, "cmdline").read_bytes()
+        ):
+            return state
+    except (OSError, ValueError):
+        pass
+    return "offline"
+
+
+def network():
+    # Verify a new session against live counter deltas. Cache only for that monitor.
+    cache = runtime / "audiohub-net-v3.json"
+    now = time.monotonic()
+    key = (runtime / "audiohub-windows-peer").read_text().strip()
+    try:
+        tag, stamp, label = json.loads(cache.read_text())
+        if key == tag and 0 <= now - stamp < (8 if label else 2):
+            return label
+    except (OSError, ValueError):
+        pass
+
+    def totals():
+        rows = run("sudo", "-n", guard, "status")
+        return {
+            ip: int(n)
+            for ip, n in re.findall(
+                r"ip saddr ([0-9.]+) .*?counter packets ([0-9]+)", rows
+            )
+        }
+
+    label = ""
+    try:
+        before = totals()
+        time.sleep(0.16)
+        after = totals()
+        candidates = [
+            name + "  " + ip
+            for ip, name in cfg["peers"].items()
+            if after.get(ip, 0) - before.get(ip, 0) > 5
+        ]
+        if len(candidates) == 1:
+            label = candidates[0]
+    except (OSError, sp.SubprocessError):
+        pass
+    cache.write_text(json.dumps([key, now, label]))
+    return label
+
+
+def status_for(edges, s, m):
+    if edges is None:
+        return "OTHER"
+    if not edges:
+        return "OFF"
+    return "ON" if s and edges == set(pairs(s, m)) else "PARTIAL"
+
+
+def handle(cmd):
+    with (runtime / "audiohub-controls.lock").open("a") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        return locked(cmd)
+
+
+def locked(cmd):
+    mode = run("systemctl", "--user", "show", "-p", "ActiveState", "--value", unit)
+    reporter = runtime / "audiohub-return.json"
+    if cmd.startswith("report:"):
+        nums = cmd[7:]
+        if not re.fullmatch(r"0|[0-9]{1,12}(,[0-9]{1,12}){4},[01]", nums):
+            raise ValueError("Bad packet counters")
+        reporter.write_text(json.dumps([time.monotonic(), nums]))
+        cmd = "status"
+    if cmd == "connect":
+        reporter.unlink(missing_ok=True)
+        run("systemctl", "--user", "start", "--no-block", unit)
+        flag(pref, True)
+        mode = "activating"
+    if cmd == "disconnect":
+        lease.unlink(missing_ok=True)
+        release()
+        run("systemctl", "--user", "stop", "--no-block", unit)
+        flag(pref, False)
+        mode = "deactivating"
+    state = monitor()
+    if mode == "inactive":
+        state = "offline"
+    if mode == "deactivating":
+        state = "stopping"
+    if mode == "failed":
+        state = "failed"
+    if mode in ("inactive", "failed") and state in ("offline", "failed"):
+        flag(pref, False)
+    if mode == "active" and not pref.exists():
+        flag(pref, True)
+    if mode in ("activating", "active") and state == "offline":
+        state = "starting"
+    net = network() if state == "connected" else ""
+    health = ""
+    sending = False
+    try:
+        stamp, counts = json.loads(reporter.read_text())
+        if state == "connected" and 0 <= time.monotonic() - stamp < 5 and counts != "0":
+            total, lost, recovered, empty, trims, sending = map(int, counts.split(","))
+            health = f"{total:,} packets   /   {lost} missing   /   {recovered} recovered\n{empty} empty observations   /   {trims} trims"
+    except (OSError, ValueError, TypeError):
+        pass
+    live = state == "connected" and bool(net) and bool(health)
+    if cmd == "disconnect":
+        reporter.unlink(missing_ok=True)
+    if not live and lease.exists() and cmd not in ("connect", "disconnect"):
+        lease.unlink(missing_ok=True)
+    if held and not live:
+        release()
+    g = snapshot()
+    dev = devices(g)
+    want = get_choice()
+    default = run("pactl", "get-default-sink")
+    s = pick(dev, want, default)
+    if held and (
+        not s
+        or state != "connected"
+        or routes(g, True) != set(pairs(s, True))
+        or any(p.poll() != None for p in held)
+    ):
+        release()
+        g = snapshot()
+    if cmd.startswith("select:"):
+        new = cmd.split(":", 1)[1]
+        if new not in ("Auto", *dev):
+            raise ValueError("Headset unavailable")
+        if routes(g, True) != set():
+            raise ValueError("Switch microphone off before changing headset")
+        target = pick(dev, new, default)
+        if routes(g):
+            link(g, target, False, True)
+        choice.write_text(new)
+        want = new
+        s = target
+    elif cmd in ("play-off", "play-on", "mic-off", "mic-on"):
+        m = cmd.startswith("mic")
+        on = cmd.endswith("on")
+        if on and not live:
+            raise ValueError("Wait for a verified connection")
+        if m and on:
+            if not s or source(s) + ":capture_MONO" not in g[1]:
+                raise ValueError("No matching microphone")
+            if run("pactl", "get-source-mute", source(s)).endswith("yes"):
+                raise ValueError("Headset muted. Unmute it first.")
+        if m and on:
+            start_live(g, s)
+        else:
+            if m:
+                stop_shared()
+            link(snapshot(), s, m, on)
+        if not m:
+            flag(off, not on)
+    elif cmd == "release":
+        release()
+    elif cmd not in ("status", "connect", "disconnect", "restore"):
+        raise ValueError("Unsupported action")
+    g = snapshot()
+    if (
+        live
+        and s
+        and cmd in ("status", "restore")
+        and not off.exists()
+        and routes(g) is not None
+        and routes(g) != set(pairs(s))
+        and not routes(g, True)
+    ):
+        link(g, s, False, True)
+        g = snapshot()
+    active = next((k for k, v in dev.items() if v == s), "Unavailable")
+    mic_state = status_for(routes(g, True), s, True)
+    if mic_state == "ON" and s == bt:
+        if swb():
+            active += " / LC3-SWB" if cfg.get("swb") else " / Call"
+        else:
+            stop_shared()
+            raise ValueError("SWB lost. Microphone released.")
+    return dict(
+        health=health,
+        sending=bool(sending),
+        receiver=mode,
+        state=state,
+        live=live,
+        net=net,
+        enabled=pref.exists(),
+        output=active,
+        choice=want,
+        devices=list(dev),
+        play=status_for(routes(g), s, False),
+        mic=mic_state,
+        error="",
+    )
+
+
+def main():
+    try:
+        while select.select([sys.stdin], [], [], 14)[0]:
+            line = sys.stdin.readline()
+            if not line:
+                break
+            try:
+                result = handle(line.strip())
+            except Exception as e:
+                result = {"error": str(e)[:150]}
+            print(json.dumps(result), flush=True)
+    finally:
+        release()
+
+
+if __name__ == "__main__":
+    if "--restore" in sys.argv:
+        handle("restore")
+    else:
+        main()

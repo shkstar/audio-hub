@@ -1,0 +1,9 @@
+[Unit]
+Description=Audio Hub receiver (panel controlled)
+After=pipewire.service wireplumber.service
+[Service]
+Type=simple
+ExecStart=/bin/bash "%h/audio-hub/scripts/windows-pilot.sh"
+SuccessExitStatus=143
+TimeoutStopSec=10
+KillMode=control-group

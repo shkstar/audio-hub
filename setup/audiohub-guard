@@ -1,0 +1,151 @@
+#!/usr/bin/python3 -I
+"""Root-owned helper. Only the fixed Audio Hub LAN rules are mutable."""
+
+import fcntl
+import os
+import re
+import subprocess
+import sys
+
+NFT = "/usr/sbin/nft"
+IPT = "/usr/sbin/iptables"
+TABLE = "audiohub_windows_pilot"
+TAG = "audiohub-windows-pilot"
+# Set these constants in the root-owned copy only.
+IFACE = ""
+SERVER = ""
+PEERS = ()
+from ipaddress import IPv4Address
+
+if not re.fullmatch(r"[a-zA-Z0-9._-]{1,15}", IFACE) or not PEERS:
+    raise SystemExit("Configure the interface and LAN addresses first.")
+for addr in (SERVER, *PEERS):
+    if (
+        str(IPv4Address(addr)) != addr
+        or not IPv4Address(addr).is_private
+        or IPv4Address(addr).is_loopback
+    ):
+        raise SystemExit("Expected private LAN IPv4 addresses.")
+if len(set(PEERS)) != len(PEERS) or SERVER in PEERS:
+    raise SystemExit("Duplicate addresses.")
+RULES = {
+    peer: (
+        f"-i {IFACE} -s {peer}/32 -d {SERVER}/32 -p udp "
+        "--dport 4464 -m comment --comment audiohub-windows-pilot -j ACCEPT"
+    ).split()
+    for peer in PEERS
+}
+EXPECTED = (
+    """table inet audiohub_windows_pilot {
+chain input {
+type filter hook input priority filter - 10; policy accept;
+"""
+    + "".join(
+        f'iifname "{IFACE}" ip saddr {peer} ip daddr {SERVER} udp dport 4464 counter accept\n'
+        for peer in PEERS
+    )
+    + """udp dport 4464 counter drop
+tcp dport 4464 counter drop
+}
+}"""
+)
+
+
+def run(*args, data=""):
+    return subprocess.run(
+        args,
+        input=data,
+        text=True,
+        stdout=subprocess.PIPE,
+        env={"PATH": "/usr/sbin:/usr/bin", "LC_ALL": "C"},
+        cwd="/",
+        check=True,
+        timeout=8,
+    ).stdout
+
+
+def inspect():
+    raw = run(NFT, "list", "table", "inet", TABLE)
+    norm = "\n".join(
+        " ".join(line.split()) for line in raw.splitlines() if line.strip()
+    )
+    if re.sub(r"counter packets [0-9]+ bytes [0-9]+", "counter", norm) != EXPECTED:
+        raise SystemExit("Unrecognized guard. Refusing changes.")
+    return raw
+
+
+def allowances():
+    entries = run(IPT, "-w", "3", "-S", "INPUT")
+    tagged = [line for line in entries.splitlines() if TAG in line]
+    found = set()
+    for peer, rule in RULES.items():
+        if any(peer + "/32" in line.split() for line in tagged):
+            run(IPT, "-w", "3", "-C", "INPUT", *rule)
+            found.add(peer)
+    if len(found) != len(tagged) or "audiohub-ethernet-test" in entries:
+        raise SystemExit("Unexpected or duplicate pilot rule. Refusing changes.")
+    return found
+
+
+def manage(action):
+    if action == "status":
+        raw = inspect()
+        if allowances() != set(PEERS):
+            raise SystemExit("Incomplete INPUT rules.")
+        print(raw, end="")
+        return
+    if action not in ("open", "close"):
+        raise SystemExit("Invalid operation.")
+    if run("/usr/bin/ss", "-H", "-antu", "sport = :4464").strip():
+        raise SystemExit("Port busy. Leaving firewall unchanged.")
+    present = "table inet " + TABLE in run(NFT, "list", "tables").splitlines()
+    if present:
+        inspect()
+    found = allowances()
+    if found and not present:
+        raise SystemExit("Missing guard. Inspect manually.")
+    if action == "close":
+        for peer in PEERS:
+            if peer in found:
+                run(IPT, "-w", "3", "-D", "INPUT", *RULES[peer])
+        if allowances():
+            raise SystemExit("INPUT cleanup incomplete. Guard retained.")
+        if present:
+            inspect()
+            run(NFT, "delete", "table", "inet", TABLE)
+        return
+    for peer in PEERS:
+        path = run("/usr/sbin/ip", "-4", "route", "get", peer).splitlines()[0].split()
+        if (
+            "via" in path
+            or path[path.index("dev") + 1] != IFACE
+            or path[path.index("src") + 1] != SERVER
+        ):
+            raise SystemExit("Expected the original direct LAN route.")
+    if not present:
+        run(NFT, "-f", "-", data=EXPECTED.replace("filter - 10", "-10") + "\n")
+    inspect()
+    added = []
+    try:
+        for peer in PEERS:
+            if peer not in found:
+                run(IPT, "-w", "3", "-I", "INPUT", "1", *RULES[peer])
+                added.append(peer)
+        if allowances() != set(PEERS):
+            raise SystemExit("Incomplete INPUT rules.")
+        inspect()
+    except (Exception, SystemExit):
+        for peer in reversed(added):
+            run(IPT, "-w", "3", "-D", "INPUT", *RULES[peer])
+        if not present and not allowances():
+            inspect()
+            run(NFT, "delete", "table", "inet", TABLE)
+        raise
+
+
+if __name__ == "__main__":
+    if os.geteuid() or len(sys.argv) != 2:
+        raise SystemExit("Expected one privileged operation.")
+    with open(__file__, "rb") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        manage(sys.argv[1])
