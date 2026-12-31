@@ -70,6 +70,19 @@ def exchange(p, cmd):
         timer.cancel()
 
 
+def output_request(state):
+    """Only explicit intent may release the default device to local speakers."""
+    if state.get("enabled") is False or state.get("playback_requested") is False:
+        return False
+    if state.get("live") and state.get("play") == "ON":
+        return True
+    # Older receivers lack the preference flag. Trust OFF only on a live peer.
+    if ("playback_requested" not in state and state.get("live")
+            and state.get("play") == "OFF" and state.get("output") != "Unavailable"):
+        return False
+    return None
+
+
 class Controller:
     def __init__(self):
         self.events = queue.Queue()
@@ -165,7 +178,9 @@ class Controller:
                         playing = bool(d.get("live") and d.get("play") == "ON")
                         if not playing:
                             client.playback(False)
-                        self.route_error = self.output.sync(playing)
+                        request_output = output_request(d)
+                        if request_output is not None:
+                            self.route_error = self.output.sync(request_output)
                         if playing:
                             client.playback(True)
                     self.events.put((cmd, d, time.monotonic()))
@@ -186,7 +201,7 @@ class Controller:
                         client.playback(False)
                     except OSError:
                         pass
-                    self.route_error = self.output.sync(False)
+                    # An SSH outage must never redirect private audio to speakers.
                 if p and p.poll() is None:
                     p.kill()
                 if p:

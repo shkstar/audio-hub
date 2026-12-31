@@ -137,6 +137,15 @@ class PanelTests(unittest.TestCase):
             self.assertEqual(ui.tint(token, False), token)
             self.assertNotEqual(ui.tint(token, True), token)
 
+    def test_output_intent(self):
+        for event in ({}, {"error":"timeout"}, dict(READY,live=False),
+                      dict(READY,live=False,play="OFF",playback_requested=True),
+                      dict(READY,play="OFF",output="Unavailable",playback_requested=True)):
+            self.assertIsNone(hub_ui.output_request(event))
+        self.assertIs(hub_ui.output_request(READY),True)
+        self.assertIs(hub_ui.output_request(dict(READY,enabled=False)),False)
+        self.assertIs(hub_ui.output_request(dict(READY,playback_requested=False,play="OFF")),False)
+
     def test_images(self):
         for name in (*ui.ICONS, "logo", "switch-on", "switch-off"):
             self.assertTrue(ui.artwork(name).startswith(b"\x89PNG"))

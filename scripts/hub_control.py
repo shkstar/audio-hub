@@ -496,6 +496,7 @@ def locked(cmd):
         live=live,
         net=net,
         enabled=pref.exists(),
+        playback_requested=not off.exists(),
         output=active,
         choice=want,
         devices=list(dev),

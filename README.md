@@ -28,7 +28,7 @@ The panels follow each computer’s own appearance preference. The screenshots u
 
 **Ubuntu is the server.** Connect the headset to Ubuntu by Bluetooth or USB. Ubuntu runs a JackTrip receiver and uses PipeWire to mix incoming Windows sound with local Linux apps. The Ubuntu panel calls this role **Linux receiver**.
 
-**Windows is the client.** It starts the JackTrip connection to Ubuntu over your home network. Leave your Windows apps on **Default**. Once Playback is active, the Windows panel switches the standard playback device to **CABLE Input**. Switching Playback off or disconnecting restores the previous speaker or headphones if still available. A manual change during playback takes priority. The separate communications and microphone defaults are left alone. Choose **Line 1** as that app’s microphone if you want to speak through the headset.
+**Windows is the client.** It starts the JackTrip connection to Ubuntu over your home network. Leave your Windows apps on **Default**. Once Playback is active, the Windows panel switches the standard playback device to **CABLE Input**. Switching Playback off or disconnecting restores the previous speaker or headphones if still available. During a temporary verification failure, playback may go silent but the panel keeps the cable selected to avoid leaking sound through your speakers. If controls stay offline, select a local output manually. A manual change during playback takes priority. The separate communications and microphone defaults are left alone. Choose **Line 1** as that app’s microphone if you want to speak through the headset.
 
 ```mermaid
 flowchart LR
