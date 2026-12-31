@@ -116,6 +116,11 @@ def artwork(name, color=BLUE, scale=1.0):
     elif name == "audio":
         for x, half in [(4, 3), (8, 7), (12, 5), (16, 9), (20, 3)]:
             line((x, 12 - half), (x, 12 + half))
+    elif name == "computer":
+        rect((2, 4, 22, 17), 3, color)
+        rect((4, 6, 20, 15), 1, CARD)
+        line((12, 17), (12, 20))
+        line((8, 20), (16, 20))
     elif name == "link":
         arc(7, 12, 5, 90, 270)
         arc(17, 12, 5, -90, 90)

@@ -42,7 +42,7 @@ class Checks(unittest.TestCase):
         self.assertEqual(v.values, ("ON", "ON", "OFF"))
         self.assertEqual(
             [x for i, x in enumerate(u.rows) if u.visible(i)],
-            ["Connection", "Playback", "Microphone", "Headset", "Server"],
+            ["Connection", "Playback", "Microphone", "Headset", "Listen on"],
         )
         self.assertFalse(u.started)
         u.toggle(2)
@@ -68,6 +68,10 @@ class Checks(unittest.TestCase):
             u = model(win)
             u.c.begin()
             u.update()
+            self.assertEqual(u.selectors[3], (("Ubuntu", "Windows"), "Ubuntu", True))
+            u.choose_at(3, "Ubuntu")
+            u.choose_at(3, "Android")
+            self.assertTrue(u.c.commands.empty())
             u.choose_at(3, "Windows")
             self.assertEqual(u.c.commands.get_nowait(), "server:Windows")
             u.c.events.put(
@@ -79,8 +83,18 @@ class Checks(unittest.TestCase):
             v = u.update()
             self.assertEqual(u.room.mode, "Server" if win else "Client")
             self.assertEqual(v.values[2], "OFF")
+            self.assertEqual(u.selectors[3][1], "Windows")
+            self.assertFalse(
+                any(
+                    word in " ".join((v.role, *v.subtitles)).lower()
+                    for word in ("server", "client")
+                )
+            )
+            self.assertFalse(any(u.visible(i) for i in (4, 5, 6, 8, 9)))
             self.assertFalse(u.room.media.jobs)
             self.assertTrue(u.c.commands.empty())
+            u.choose_at(3, "Ubuntu")
+            self.assertEqual(u.c.commands.get_nowait(), "server:Ubuntu")
             u.room.disconnect()
 
 

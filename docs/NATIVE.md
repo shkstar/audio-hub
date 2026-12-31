@@ -12,13 +12,13 @@ The native Windows and Ubuntu panels combine the established headset controls an
 
 Windows and Ubuntu share one window per computer. Both launchers open it. **Connection** controls the desktop link. **Playback** sends Windows audio to the Ubuntu headset in the default configuration. **Microphone** sends the Ubuntu headset mic to Windows Line 1 independently of playback. Select Line 1 in the receiving Windows application. Never choose CABLE Output for a voice call.
 
-**Server** is a single shared choice. Changing it stops playback sharing and the mic. The other desktop becomes the client. With Windows selected, choose a local Windows output and turn Playback on to arm it. On Ubuntu start the application and press Playback to send the displayed app. Use Advanced to select among multiple applications. Physical reverse playback is experimental. The existing JackTrip link remains available for microphone return and control still uses the Ubuntu account.
+**Listen on** selects the playback destination on both desktops. Choose Ubuntu for a headset attached to Ubuntu or Windows for a device attached to Windows. The app assigns the connection and mixing roles. Changing the destination stops playback sharing and the mic. With Windows selected, choose a local Windows output and turn Playback on to arm it. On Ubuntu start the application and press Playback to send the displayed app. Use Advanced to select among multiple applications. Physical reverse playback is experimental. The existing JackTrip link remains available for microphone return and control still uses the Ubuntu account.
 
 ## Advanced multi-device controls
 
 Open **Advanced** on both desktops to use a separate mix. **Listen here** moves only that mix. **Audio source** chooses an application or a short diagnostic tone. **Send to room** sends that source, never the microphone. The normal Windows playback route is independent. The Mac app currently uses the multi-device controls only.
 
-The SSH direction stays independent of these roles. Windows reuses its existing verified alias and remote folder. Linux can either host a room or wait for an invitation as a client. To reverse the default setup, select Client on Linux and Server on Windows. The Windows host initiates SSH to the Linux client. No SSH service on Windows is needed.
+The SSH direction stays independent of these roles. Windows reuses its existing verified alias and remote folder. Linux can either host a room or wait for an invitation as a client. To reverse the default setup, select Windows under **Listen on** from either desktop. The Windows host initiates SSH to the Linux client. No SSH service on Windows is needed.
 
 For a new desktop, place a private `native.json` beside `studio.py` only on the computer that initiates SSH. For example, a Mac joining or hosting through an existing trusted Ubuntu alias can use
 

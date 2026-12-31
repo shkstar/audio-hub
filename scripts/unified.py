@@ -11,6 +11,7 @@ class Screen:
     primary: ui.View
     room: ui.View
     advanced: bool
+    menus: tuple
 
     def __getattr__(self, key):
         return getattr(self.room if self.advanced else self.primary, key)
@@ -27,11 +28,9 @@ class Screen:
             + self.primary.subtitles[3:4]
             + self.room.subtitles[4:6]
             + (
-                (
-                    "Windows is client"
-                    if self.primary.role in ("Windows  ·  Client", "Ubuntu  ·  Server")
-                    else "Ubuntu is client"
-                ),
+                "Switching stops mic"
+                if self.primary.values[2] == "ON"
+                else "Playback destination",
             )
         )
 
@@ -48,9 +47,15 @@ class Unified:
         "Headset",
         "Audio source",
         "Local output",
-        "Server",
+        "Listen on",
     )
-    icons = ui.ICONS[:3] + Desktop.icons[:4] + ui.ICONS[3:] + Desktop.icons[4:]
+    icons = (
+        ui.ICONS[:3]
+        + Desktop.icons[:4]
+        + ui.ICONS[3:]
+        + Desktop.icons[4:6]
+        + ("computer",)
+    )
     switches = 7
     advanced = False
     started = False
@@ -63,7 +68,7 @@ class Unified:
         self.room.scan_due = float("inf")
         self.windows = windows
         self.server = None
-        self.role = self.room.name + "  ·  Headset"
+        self.role = self.room.name
         self.next_mix = 0
         self.auto_mix = True
         self.tip = ""
@@ -164,7 +169,11 @@ class Unified:
             sub = "Waiting for both desktops"
         note = self.tip or self.room.media.error or v.notice
         if self.windows and not self.room.selected[1]:
-            note = "Choose the Windows output before playback."
+            note = "Choose a headset on Windows, then turn on Playback."
+        elif self.windows and on and not n.sources:
+            note = "Ready. Turn on Playback on Ubuntu to send the app audio."
+        elif not self.windows and ready and not n.output:
+            note = "Choose a headset and turn on Playback on Windows first."
         if v.values[2] == "ON":
             note = "Ubuntu microphone live → Windows Line 1"
         return replace(
@@ -208,6 +217,12 @@ class Unified:
             + self.room.selectors[:2]
             + ((("Ubuntu", "Windows"), self.server or "Ubuntu", can_flip),)
         )
+        if (
+            self.server == "Windows"
+            and self.room.n.output
+            and self.room.n.output != "Windows"
+        ):
+            v = replace(v, notice=f"Advanced audio is playing on {self.room.n.output}.")
         if self.server == "Ubuntu" and (r.values[3] == "ON" or r.values[2] == "ON"):
             state = (
                 "Sending audio to room" if r.values[3] == "ON" else "Listening to room"
@@ -220,12 +235,8 @@ class Unified:
             role=self.room.name + "  ·  Multi-device",
             notice=context + ("\n" + r.notice if r.notice else ""),
         )
-        v = replace(
-            v,
-            role=self.room.name
-            + ("  ·  Server" if self.server == self.room.name else "  ·  Client"),
-        )
-        self.screen = Screen(v, r, self.advanced)
+        v = replace(v, role=self.role)
+        self.screen = Screen(v, r, self.advanced, self.selectors)
         return self.screen
 
     def toggle(self, index, confirm=None):
