@@ -175,7 +175,7 @@ class Unified:
         elif not self.windows and ready and not n.output:
             note = "Choose a headset and turn on Playback on Windows first."
         if v.values[2] == "ON":
-            note = "Ubuntu microphone live → Windows Line 1"
+            note = f"Microphone live  ·  {ui.MIC_ROUTE}"
         return replace(
             v,
             values=(v.values[0], state, v.values[2]),
@@ -229,7 +229,7 @@ class Unified:
             )
             v = replace(v, notice=" · ".join(filter(None, (v.notice, state))))
         mic = v.values[2]
-        context = f"Headset playback {v.values[1]} · Mic {mic}"
+        context = f"Playback {v.values[1]} · Mic {mic} · {ui.MIC_ROUTE}"
         r = replace(
             r,
             role=self.room.name + "  ·  Multi-device",

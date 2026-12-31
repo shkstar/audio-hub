@@ -63,6 +63,19 @@ class Checks(unittest.TestCase):
         self.assertEqual(u.c.commands.get_nowait(), "play-off")
         u.room.disconnect()
 
+    def test_mic_destination_is_independent_of_playback(self):
+        for win in (True, False):
+            u = model(win)
+            self.addCleanup(u.room.disconnect)
+            for target in ("Ubuntu", "Windows"):
+                for mic in ("ON", "OFF"):
+                    u.c.events.put(("status", dict(READY, desktop_server=target, mic=mic)))
+                    view = u.update()
+                    self.assertEqual(view.subtitles[2], "Ubuntu → Windows 11")
+                    self.assertNotIn("Line 1", view.notice + view.subtitles[2])
+                    self.assertIn("Line 1 (Virtual Audio Cable)", view.diagnostics)
+                    self.assertEqual(view.values[2], mic)
+
     def test_roles(self):
         for win in (True, False):
             u = model(win)

@@ -57,7 +57,9 @@ ROWS = ("Connection", "Playback", "Microphone", "Headset")
 ICONS = ("link", "speaker", "mic", "headset")
 TITLE = "Audio Hub"
 EXIT = "Disconnect and exit"
-PROMPT = "Send the headset microphone to Windows Line 1?"
+# The headset return is independent of the playback destination.
+MIC_ROUTE = "Ubuntu → Windows 11"
+PROMPT = "Send the Ubuntu headset microphone to Windows 11?"
 HINT = "Closing the window minimizes it and releases the mic opened here."
 WIDTH = 444
 PADDING = 20
@@ -212,7 +214,7 @@ class Presenter:
         tone = GREEN if connected else (DIM if status == "Offline" else WARM)
         output = d.get("output", "Unavailable") if fresh else "Checking devices"
         path = net.split("  ", 1)[0] if connected else net
-        detail = self.c.details()
+        detail = self.c.details() + "\nMic input on Windows 11  ·  Line 1 (Virtual Audio Cable)"
         if connected:
             detail = net + "\n" + detail
         notice = note if not note.startswith("Output: ") else ""
@@ -252,7 +254,7 @@ class Presenter:
             self.role,
             status,
             tone,
-            (path, "Windows → headset", "Headset → Windows Line 1", output),
+            (path, "Windows 11 → Ubuntu", MIC_ROUTE, output),
             tuple(v),
             tuple(a),
             w,
