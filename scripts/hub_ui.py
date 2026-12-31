@@ -70,6 +70,15 @@ def exchange(p, cmd):
         timer.cancel()
 
 
+def gate_request(state):
+    if (state.get("enabled") and state.get("playback_requested")
+            and state.get("play")=="ON" and state.get("state") in ("connected","checking return")):
+        # Keep the existing timeout on an uncertain poll. Never authorize
+        # a new stream or extend the lease without a verified live peer.
+        return True if state.get("live") else None
+    return False
+
+
 def output_request(state):
     """Only explicit intent may release the default device to local speakers."""
     if state.get("enabled") is False or state.get("playback_requested") is False:
@@ -175,8 +184,8 @@ class Controller:
                         if d["live"]:
                             self.note = ""
                     if windows:
-                        playing = bool(d.get("live") and d.get("play") == "ON")
-                        if not playing:
+                        playing = gate_request(d)
+                        if playing is False:
                             client.playback(False)
                         request_output = output_request(d)
                         if request_output is not None:

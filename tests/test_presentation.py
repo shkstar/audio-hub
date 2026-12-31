@@ -146,6 +146,14 @@ class PanelTests(unittest.TestCase):
         self.assertIs(hub_ui.output_request(dict(READY,enabled=False)),False)
         self.assertIs(hub_ui.output_request(dict(READY,playback_requested=False,play="OFF")),False)
 
+    def test_gate_does_not_flap(self):
+        good=dict(READY,playback_requested=True)
+        self.assertTrue(hub_ui.gate_request(good))
+        for reason in ("connected","checking return"):
+            self.assertIsNone(hub_ui.gate_request(dict(good,live=False,state=reason)))
+        for change in (dict(play="OFF"),dict(state="waiting"),dict(enabled=False),dict(playback_requested=False)):
+            self.assertIs(hub_ui.gate_request(dict(good,**change)),False)
+
     def test_images(self):
         for name in (*ui.ICONS, "logo", "switch-on", "switch-off"):
             self.assertTrue(ui.artwork(name).startswith(b"\x89PNG"))

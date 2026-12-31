@@ -115,30 +115,47 @@ def ensure():
             )
 
 
-def returning():
+def _verified_report():
     try:
         s = json.loads((ROOT / "session.json").read_text(encoding="utf-8-sig"))
         status = ROOT / "return-status.txt"
         fields = status.read_text().split()
         metrics = dict(x.split("=") for x in fields[1:])
-        return (
+        valid = (
             int(fields[0]) == int(s["client"])
-            and 0 <= time.time() - status.stat().st_mtime < 5
+            and -0.1 <= time.time() - status.stat().st_mtime < 5
             and int(metrics["packets"]) > 0
             and int(metrics["ageMs"]) < 1500
             and owner(s["bridge"], 4464)
             and owner(s["bridge"], 4467)
         )
+        if valid:
+            return metrics
     except (OSError, ValueError, KeyError, IndexError):
-        return False
+        pass
+    return None
+
+
+def verified_report():
+    # The bridge atomically replaces its report while we poll it. Retry a
+    # transient read or socket table change before declaring a lost return.
+    for delay in (0, 0.025, 0.075):
+        if delay:
+            time.sleep(delay)
+        fields = _verified_report()
+        if fields is not None:
+            return fields
+    return None
+
+
+def returning():
+    return verified_report() is not None
 
 
 def report():
-    if not managed() or not returning():
+    fields = verified_report() if managed() else None
+    if fields is None:
         return "report:0"
-    fields = dict(
-        s.split("=") for s in (ROOT / "return-status.txt").read_text().split()[1:]
-    )
     return "report:" + ",".join(
         str(int(fields[x]))
         for x in ("packets", "missing", "recovered", "empty", "trims", "sending")
@@ -147,7 +164,9 @@ def report():
 
 def playback(enable):
     gate = ROOT / "playback.allow"
-    if enable and managed() and returning():
+    if enable:
+        if not managed() or not returning():
+            return  # Do not renew. The bridge enforces its original expiry.
         pid = json.loads((ROOT / "session.json").read_text(encoding="utf-8-sig"))[
             "client"
         ]
