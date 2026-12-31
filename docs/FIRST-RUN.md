@@ -18,8 +18,16 @@ Earlier builds could show a connection while playback was silent, or briefly ret
 | Connected but silent, or sound on speakers | Check the app output override, Windows default, cable assignment and both Linux playback links. A manual Windows output change takes priority. If the panel crashed, reopen it to recover the saved output. |
 | Headset absent or mic unavailable | Connect it to Linux first. Check the active port and stereo playback ports. The return needs a matching mono capture port. Do not substitute the laptop mic. |
 | Desktop sound in a call, echo or feedback | Switch mic OFF. Check that the app reads Line 1, never CABLE Output. Keep monitoring disabled and use independent cables for the two directions. |
+| Playback stops only while the headset mic is shared | Check the selected headset, call volume and playback links. If call mode works on its own but a direct mic link silences playback, see [separate the Bluetooth mic path](#separate-the-bluetooth-mic-path). |
+| Brief interruptions with the mic off | If the headset is connected to two devices, temporarily disconnect the second device without unpairing it. Compare playback and the connection counters before adjusting buffers. |
 | Muffled only with mic ON | Compare playback with mic OFF. Bluetooth call mode can reduce playback quality. Check the active profile before changing network buffers. |
 | Crackles, gaps or growing delay | Note the time and compare counter changes over the same short interval. Check playback underruns and overflows separately from return packet loss and trims. Zero missing packets can coexist with late arrivals or local audio stalls. Compare Linux local playback. Change one variable at a time and undo changes that do not help. |
+
+### Separate the Bluetooth mic path
+
+This optional setting applies to the Ubuntu headset mic sent to Windows. It requires `pw-record` and `pw-play`. Use it only for affected Bluetooth headsets. Turn off the mic and disconnect before editing the private Ubuntu `scripts/local.json`. Set `isolated_mics` to a JSON list containing the affected sink name from `pactl list short sinks`. Keep that identifier out of Git. Reopen the panels on all connected desktops so their control processes read the change.
+
+The two helpers pass mono audio through an in-memory pipe. Only the selected headset is used as input. The output connects to the two JackTrip send ports and has no default speaker target. Verify playback and the **Line 1 recording input** meter together. Turn off the mic after testing. Call mode can still reduce quality until Bluetooth returns to stereo. To undo, set `isolated_mics` to `[]` and reopen the panels.
 
 For local inspection on Linux use `pactl list short sinks`, `pw-link -l` and `systemctl --user status audiohub-lan.service`. On Windows use the Sound mixer and `Find-NetRoute -RemoteIPAddress <receiver-address>` with your own receiver address. Keep raw output private.
 

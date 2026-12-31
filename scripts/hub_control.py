@@ -104,11 +104,106 @@ def source(s):
     )
 
 
+def isolated_mic(sink):
+    # Opt in per headset without publishing hardware identifiers or changing
+    # the normal USB and optimized Bluetooth paths.
+    return bool(
+        sink
+        and sink.startswith("bluez_output.")
+        and sink in cfg.get("isolated_mics", ())
+    )
+
+
+def relay_name(sink):
+    return "AudioHubMic" + hashlib.sha256(sink.encode()).hexdigest()[:16]
+
+
+def mic_port(sink):
+    if isolated_mic(sink):
+        return relay_name(sink) + ":output_MONO"
+    return source(sink) + ":capture_MONO"
+
+
+def relay_ready(g, sink):
+    tag = relay_name(sink)
+    return (
+        mic_port(sink) in g[1]
+        and {(a, b) for a, b in g[2] if b.startswith(tag + "Capture:")}
+        == {(source(sink) + ":capture_MONO", tag + "Capture:input_MONO")}
+        and all(
+            b in ("AudioHubWindows:send_1", "AudioHubWindows:send_2")
+            for a, b in g[2]
+            if a == mic_port(sink)
+        )
+    )
+
+
+def open_relay(sink):
+    """Separate Bluetooth input and playback scheduling. No default endpoints."""
+    name = relay_name(sink)
+    graph = snapshot()
+    if any(p.startswith((name + ":", name + "Capture:")) for p in graph[1] | graph[0]):
+        raise ValueError("Microphone relay already in use")
+    common = ["--raw", "--rate=48000", "--channels=1", "--format=s16", "--latency=256"]
+    policy = (
+        " node.dont-fallback = true node.dont-reconnect = true node.dont-move = true "
+    )
+    prefix = ["setpriv", "--pdeathsig", "TERM"]
+    capture = sp.Popen(
+        prefix
+        + [
+            "pw-record",
+            *common,
+            "--target",
+            source(sink),
+            "--media-role=Communication",
+            "-P",
+            "{ node.name = " + name + "Capture" + policy + "}",
+            "-",
+        ],
+        stdin=sp.DEVNULL,
+        stdout=sp.PIPE,
+        stderr=sp.DEVNULL,
+    )
+    held.append(capture)
+    try:
+        playback = sp.Popen(
+            prefix
+            + [
+                "pw-play",
+                *common,
+                "--channel-map=MONO",
+                "--target=0",
+                "-P",
+                "{ node.name = "
+                + name
+                + " node.autoconnect = false"
+                + policy
+                + "media.role = Production }",
+                "-",
+            ],
+            stdin=capture.stdout,
+            stdout=sp.DEVNULL,
+            stderr=sp.DEVNULL,
+        )
+        held.append(playback)
+    finally:
+        capture.stdout.close()
+    for _ in range(25):
+        if any(p.poll() is not None for p in held):
+            break
+        graph = snapshot()
+        if any(a == mic_port(sink) for a, b in graph[2]):
+            break
+        if relay_ready(graph, sink) and (sink != bt or swb()):
+            return
+        time.sleep(0.1)
+    raise ValueError("No verified Bluetooth microphone relay")
+
+
 def pairs(s, m=False):
     if m:
-        return [
-            (source(s) + ":capture_MONO", "AudioHubWindows:send_" + i) for i in "12"
-        ]
+        return [(mic_port(s), "AudioHubWindows:send_" + i) for i in "12"]
     return [
         ("AudioHubWindows:receive_" + str(i), s + ":playback_" + side)
         for i, side in enumerate(("FL", "FR"), 1)
@@ -171,7 +266,8 @@ def routes(g, m=False):
     for a, b in g[2]:
         if m and b.startswith("AudioHubWindows:send_"):
             if not (
-                a == source(bt) + ":capture_MONO"
+                any(isolated_mic(x) and a == mic_port(x) for x in (*detected, bt))
+                or a == source(bt) + ":capture_MONO"
                 or any(a == source(x) + ":capture_MONO" for x in detected)
                 or (
                     a.startswith(usb.replace("alsa_output.", "alsa_input."))
@@ -367,7 +463,9 @@ def start_live(g, s):
     if not session.endswith(" connected"):
         raise ValueError("Peer disconnected")
     try:
-        if s.startswith("bluez_output."):
+        if isolated_mic(s):
+            open_relay(s)
+        elif s.startswith("bluez_output."):
             # Request a real PipeWire input stream. All PCM goes directly to /dev/null.
             stream = sp.Popen(
                 [
@@ -404,7 +502,10 @@ def start_live(g, s):
             "pactl", "get-source-mute", source(s)
         ).endswith("yes"):
             raise ValueError("Peer changed or microphone muted")
-        link(snapshot(), s, True, True)
+        graph = snapshot()
+        if isolated_mic(s) and not relay_ready(graph, s):
+            raise ValueError("Headset route changed")
+        link(graph, s, True, True)
         lease_id = uuid.uuid4().hex
         lease.write_text(lease_id)
         threading.Thread(target=watch, args=(lease_id, session), daemon=True).start()
@@ -617,7 +718,11 @@ def locked(cmd):
     want = get_choice()
     default = run("pactl", "get-default-sink")
     s = pick(dev, want, default)
-    if lease.exists() and (not s or routes(g, True) != set(pairs(s, True))):
+    if lease.exists() and (
+        not s
+        or routes(g, True) != set(pairs(s, True))
+        or (isolated_mic(s) and not relay_ready(g, s))
+    ):
         g = quiet_switch()
     if held and (
         not s

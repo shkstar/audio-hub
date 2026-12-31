@@ -301,3 +301,48 @@ with (
 print(
     "PASS: one-click preference, verified reconnect once, minimize, mute, OFF, headset and destination change"
 )
+
+# Only opt-in Bluetooth devices use the split mic route.
+with patch.dict(h.cfg, {"isolated_mics": [h.bt]}):
+    assert not h.isolated_mic(usb)
+    assert h.mic_port(usb) == h.source(usb) + ":capture_MONO"
+    tag = h.relay_name(h.bt)
+    capture = (h.source(h.bt) + ":capture_MONO", tag + "Capture:input_MONO")
+    ports = {h.mic_port(h.bt)}
+    graph = (set(), ports, {capture})
+    assert h.relay_ready(graph, h.bt)
+    links = set(h.pairs(h.bt, True))
+    graph[2].update(links)
+    assert h.routes(graph, True) == links and h.status_for(links, h.bt, True) == "ON"
+    graph[2].remove(capture)
+    assert not h.relay_ready(graph, h.bt)
+    graph[2].add(capture)
+    graph[2].add((h.mic_port(h.bt), "unrelated:playback_FL"))
+    assert not h.relay_ready(graph, h.bt)
+    from unittest.mock import MagicMock
+
+    one, two = MagicMock(), MagicMock()
+    one.poll.return_value = two.poll.return_value = None
+    with (
+        patch.object(
+            h,
+            "snapshot",
+            side_effect=[(set(), set(), set()), (set(), ports, {capture})],
+        ),
+        patch.object(h.sp, "Popen", side_effect=[one, two]) as launch,
+        patch.object(h, "swb", return_value=True),
+    ):
+        h.open_relay(h.bt)
+        first, last = launch.call_args_list
+        assert h.source(h.bt) in first.args[0]
+        assert "--target=0" in last.args[0]
+        assert "node.autoconnect = false" in " ".join(last.args[0])
+        assert last.kwargs["stdin"] is one.stdout
+        one.stdout.close.assert_called_once()
+        h.release()
+        one.terminate.assert_called_once()
+        two.terminate.assert_called_once()
+    assert not h.held
+print(
+    "PASS: headset-only isolated relay, explicit target, safe shutdown and route validation"
+)

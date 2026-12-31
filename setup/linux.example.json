@@ -6,5 +6,6 @@
   "peers": {
     "REPLACE_WITH_CLIENT_IPV4": "Ethernet"
   },
+  "isolated_mics": [],
   "swb": false
 }
